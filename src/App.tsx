@@ -393,6 +393,23 @@ export default function App() {
         />
       ) : (
         <>
+          {isCompany ? (
+            <label className="notes-field retiradas-draft-field retiradas-draft-above-cal">
+              <span>Rascunho de retiradas</span>
+              <textarea
+                className="notes-input"
+                rows={3}
+                value={data.retiradasDraft || ""}
+                onChange={(e) => {
+                  setData({
+                    ...data,
+                    retiradasDraft: e.target.value,
+                  });
+                }}
+                placeholder="Anote aqui o que ainda falta retirar (clínicas, OS, caixas…). Rascunho geral da empresa — não é por dia."
+              />
+            </label>
+          ) : null}
           <MonthCalendar
             year={year}
             monthIndex={monthIndex}
@@ -410,6 +427,7 @@ export default function App() {
             role={isCompany ? "company" : "motoboy"}
             actorName={profile.fullName || profile.email || ""}
             viewerMotoboyId={profile.motoboyId}
+            retiradasDraft={data.retiradasDraft || ""}
             onRouteChange={(next) => {
               setData({
                 ...data,

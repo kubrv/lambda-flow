@@ -169,11 +169,6 @@ export type DayRoute = {
   adminReport?: string;
   adminVerifiedAt?: string | null;
   adminVerifiedBy?: string;
-  /**
-   * Rascunho livre do dia (visão empresa): o que ainda falta retirar /
-   * anotações de retirada antes de fechar nas paradas.
-   */
-  retiradasDraft?: string;
 };
 
 export type FinanceStatus = "open" | "paid";
@@ -213,6 +208,10 @@ export type AppData = {
   pricePerKm: number;
   finance: FinanceEntry[];
   coordCache: Record<string, { lat: number; lng: number }>;
+  /**
+   * Rascunho geral de retiradas (visão empresa) — não é por dia.
+   */
+  retiradasDraft?: string;
 };
 
 export function emptyRoute(date: string): DayRoute {
@@ -233,7 +232,6 @@ export function emptyRoute(date: string): DayRoute {
     adminReport: "",
     adminVerifiedAt: null,
     adminVerifiedBy: "",
-    retiradasDraft: "",
   };
 }
 

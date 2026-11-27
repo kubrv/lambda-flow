@@ -642,7 +642,6 @@ export function RouteEditor({
         adminReport: saved.adminReport || "",
         adminVerifiedAt: saved.adminVerifiedAt || null,
         adminVerifiedBy: saved.adminVerifiedBy || "",
-        retiradasDraft: (saved.retiradasDraft || "").trim(),
       };
 
       const price = resolveMotoboyPricePerKm(

@@ -48,6 +48,8 @@ type Props = {
   actorName?: string;
   /** ID do motoboy logado (só role motoboy). */
   viewerMotoboyId?: string | null;
+  /** Rascunho geral de retiradas (empresa) — para PDF/texto. */
+  retiradasDraft?: string;
   onRouteChange?: (next: DayRoute) => void;
 };
 
@@ -67,6 +69,7 @@ export function RouteView({
   role = "motoboy",
   actorName = "",
   viewerMotoboyId = null,
+  retiradasDraft = "",
   onRouteChange,
 }: Props) {
   const [waSendByStop, setWaSendByStop] = useState<
@@ -161,7 +164,13 @@ export function RouteView({
 
   function handlePrintPdf() {
     try {
-      printDayRoutePdf({ date, route, motoboys, pricePerKm: rate });
+      printDayRoutePdf({
+        date,
+        route,
+        motoboys,
+        pricePerKm: rate,
+        retiradasDraft,
+      });
     } catch (err) {
       window.alert(
         err instanceof Error ? err.message : "Não foi possível gerar o PDF.",
@@ -175,6 +184,7 @@ export function RouteView({
       route,
       motoboys,
       pricePerKm: rate,
+      retiradasDraft,
     });
     setRouteText(text);
     setTextCopied(false);
@@ -189,7 +199,13 @@ export function RouteView({
   async function handleCopyRouteText() {
     const text =
       routeText ||
-      buildDayRouteText({ date, route, motoboys, pricePerKm: rate });
+      buildDayRouteText({
+        date,
+        route,
+        motoboys,
+        pricePerKm: rate,
+        retiradasDraft,
+      });
     if (!routeText) setRouteText(text);
     try {
       await navigator.clipboard.writeText(text);
@@ -321,31 +337,6 @@ export function RouteView({
         <div className="boxes-total-banner" role="status">
           <span>Total de caixas</span>
           <strong className="boxes-qty">{boxesSum}</strong>
-        </div>
-      ) : null}
-
-      {role === "company" ? (
-        <label className="notes-field retiradas-draft-field">
-          <span>Rascunho de retiradas</span>
-          <textarea
-            className="notes-input"
-            rows={3}
-            value={route.retiradasDraft || ""}
-            disabled={!canEditStops}
-            onChange={(e) => {
-              if (!onRouteChange) return;
-              onRouteChange({
-                ...route,
-                retiradasDraft: e.target.value,
-              });
-            }}
-            placeholder="Anote aqui o que ainda falta retirar no dia (clínicas, OS, caixas…)."
-          />
-        </label>
-      ) : route.retiradasDraft?.trim() ? (
-        <div className="retiradas-draft-readonly" role="note">
-          <strong>Rascunho de retiradas</strong>
-          <p>{route.retiradasDraft.trim()}</p>
         </div>
       ) : null}
 

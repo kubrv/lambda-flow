@@ -29,7 +29,7 @@ Se o app mostrar `Could not find the table 'public.addresses'`, rode no **SQL Ed
 - Detalhes do endereço na rota: botão maior **Abrir detalhes**.
 - Calendário: dias anteriores ao dia atual mais escuros.
 - Banner **Modo administrador** + rótulo **Visualizar rotas como motoboy**.
-- **Rascunho de retiradas** acima do calendário em **Rotas do mês** (visão empresa): anotações livres do dia selecionado, salvas com a rota (jsonb `stops`). Também na visão da rota (editável pela empresa; motoboy só lê se houver texto).
+- **Rascunho de retiradas** (geral, não por dia) acima do calendário na visão empresa. Persistido em `app_settings.retiradas_draft` — rode `supabase/migration_retiradas_draft.sql`.
 
 ## WhatsApp — avisar dentista
 

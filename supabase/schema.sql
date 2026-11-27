@@ -31,6 +31,7 @@ create table if not exists public.coord_cache (
 create table if not exists public.app_settings (
   id integer primary key check (id = 1),
   price_per_km double precision not null default 2,
+  retiradas_draft text not null default '',
   updated_at timestamptz not null default now()
 );
 

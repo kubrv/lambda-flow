@@ -59,6 +59,8 @@ export function buildDayRouteText(input: {
   route: DayRoute;
   motoboys: Motoboy[];
   pricePerKm: number;
+  /** Rascunho geral de retiradas (empresa). */
+  retiradasDraft?: string;
 }): string {
   const dayLabel = formatDateLabel(input.date);
   const motoboy = input.motoboys.find((m) => m.id === input.route.motoboyId);
@@ -107,10 +109,10 @@ export function buildDayRouteText(input: {
   if (input.route.returnToStart) {
     lines.push("Retorno ao ponto de partida: sim");
   }
-  if (input.route.retiradasDraft?.trim()) {
+  if (input.retiradasDraft?.trim()) {
     lines.push("");
     lines.push("— Rascunho de retiradas —");
-    lines.push(input.route.retiradasDraft.trim());
+    lines.push(input.retiradasDraft.trim());
   }
   lines.push("");
 
@@ -184,6 +186,8 @@ export function printDayRoutePdf(input: {
   route: DayRoute;
   motoboys: Motoboy[];
   pricePerKm: number;
+  /** Rascunho geral de retiradas (empresa). */
+  retiradasDraft?: string;
 }): void {
   const dayLabel = formatDateLabel(input.date);
   const fileName = dayRouteFileName(input.date);
@@ -334,9 +338,9 @@ export function printDayRoutePdf(input: {
   </div>
 
   ${
-    input.route.retiradasDraft?.trim()
+    input.retiradasDraft?.trim()
       ? `<div class="draft-box"><strong>Rascunho de retiradas</strong><p>${esc(
-          input.route.retiradasDraft.trim(),
+          input.retiradasDraft.trim(),
         )}</p></div>`
       : ""
   }

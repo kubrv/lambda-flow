@@ -79,6 +79,7 @@ type SettingsRow = {
   preset_start_address?: string | null;
   preset_start_lat?: number | null;
   preset_start_lng?: number | null;
+  retiradas_draft?: string | null;
 };
 
 type FinanceRow = {
@@ -117,23 +118,16 @@ function mapStops(stops: Stop[] | null | undefined): Stop[] {
   });
 }
 
-/** Empacota paradas + rascunho de retiradas no jsonb `stops` (sem migration). */
-function packStopsColumn(route: DayRoute): unknown {
-  const draft = (route.retiradasDraft || "").trim();
-  if (!draft) return route.stops;
-  return {
-    v: 1,
-    stops: route.stops,
-    retiradasDraft: draft,
-  };
-}
-
+/**
+ * Lê o jsonb `stops`: array puro ou envelope legado `{ v:1, stops, retiradasDraft }`
+ * (rascunho por dia — migrado para AppData.retiradasDraft).
+ */
 function unpackStopsColumn(raw: unknown): {
   stops: Stop[];
-  retiradasDraft: string;
+  legacyRetiradasDraft: string;
 } {
   if (Array.isArray(raw)) {
-    return { stops: mapStops(raw), retiradasDraft: "" };
+    return { stops: mapStops(raw), legacyRetiradasDraft: "" };
   }
   if (raw && typeof raw === "object") {
     const obj = raw as {
@@ -149,37 +143,42 @@ function unpackStopsColumn(raw: unknown): {
     if (list) {
       return {
         stops: mapStops(list),
-        retiradasDraft: String(obj.retiradasDraft || "").trim(),
+        legacyRetiradasDraft: String(obj.retiradasDraft || "").trim(),
       };
     }
   }
-  return { stops: [], retiradasDraft: "" };
+  return { stops: [], legacyRetiradasDraft: "" };
 }
 
-function mapDateRoute(row: DateRouteRow): DayRoute {
+function mapDateRoute(row: DateRouteRow): {
+  route: DayRoute;
+  legacyRetiradasDraft: string;
+} {
   const date = String(row.route_date).slice(0, 10);
   const rawStatus = (row.completion_status || "open").toLowerCase();
   const completionStatus =
     rawStatus === "verified" || rawStatus === "completed" ? rawStatus : "open";
   const unpacked = unpackStopsColumn(row.stops);
   return {
-    date,
-    startAddress: row.start_address || "",
-    startLat: row.start_lat,
-    startLng: row.start_lng,
-    motoboyId: row.motoboy_id,
-    stops: unpacked.stops,
-    totalKm: Number(row.total_km || 0),
-    returnToStart: Boolean(row.return_to_start),
-    optimizedAt: row.optimized_at,
-    completionStatus,
-    motoboyReport: row.motoboy_report || "",
-    motoboyCompletedAt: row.motoboy_completed_at || null,
-    motoboyCompletedBy: row.motoboy_completed_by || "",
-    adminReport: row.admin_report || "",
-    adminVerifiedAt: row.admin_verified_at || null,
-    adminVerifiedBy: row.admin_verified_by || "",
-    retiradasDraft: unpacked.retiradasDraft,
+    route: {
+      date,
+      startAddress: row.start_address || "",
+      startLat: row.start_lat,
+      startLng: row.start_lng,
+      motoboyId: row.motoboy_id,
+      stops: unpacked.stops,
+      totalKm: Number(row.total_km || 0),
+      returnToStart: Boolean(row.return_to_start),
+      optimizedAt: row.optimized_at,
+      completionStatus,
+      motoboyReport: row.motoboy_report || "",
+      motoboyCompletedAt: row.motoboy_completed_at || null,
+      motoboyCompletedBy: row.motoboy_completed_by || "",
+      adminReport: row.admin_report || "",
+      adminVerifiedAt: row.admin_verified_at || null,
+      adminVerifiedBy: row.admin_verified_by || "",
+    },
+    legacyRetiradasDraft: unpacked.legacyRetiradasDraft,
   };
 }
 
@@ -195,6 +194,7 @@ function blankData(): AppData {
     pricePerKm: DEFAULT_PRICE_PER_KM,
     finance: [],
     coordCache: {},
+    retiradasDraft: "",
   };
 }
 
@@ -415,6 +415,9 @@ export async function loadData(): Promise<AppData> {
       data.presetStartLat = row.preset_start_lat ?? null;
       data.presetStartLng = row.preset_start_lng ?? null;
     }
+    if (row.retiradas_draft != null) {
+      data.retiradasDraft = String(row.retiradas_draft || "");
+    }
   }
 
   if (!addressesRes.error && addressesRes.data) {
@@ -485,13 +488,22 @@ export async function loadData(): Promise<AppData> {
     }
   }
 
+  const legacyDrafts: string[] = [];
   if (!dateRoutesRes.error && dateRoutesRes.data) {
     for (const row of dateRoutesRes.data as DateRouteRow[]) {
       const mapped = mapDateRoute(row);
-      data.routesByDate[mapped.date] = mapped;
+      data.routesByDate[mapped.route.date] = mapped.route;
+      if (mapped.legacyRetiradasDraft) {
+        legacyDrafts.push(mapped.legacyRetiradasDraft);
+      }
     }
   } else if (dateRoutesRes.error) {
     console.warn("date_routes:", dateRoutesRes.error.message);
+  }
+
+  // Migra rascunhos antigos (por dia no jsonb) para o rascunho geral
+  if (!(data.retiradasDraft || "").trim() && legacyDrafts.length) {
+    data.retiradasDraft = [...new Set(legacyDrafts)].join("\n\n");
   }
 
   const seeded = seedWeekFromLegacy(data, legacy);
@@ -716,7 +728,7 @@ export async function saveData(data: AppData): Promise<void> {
     start_lat: r.startLat,
     start_lng: r.startLng,
     motoboy_id: r.motoboyId,
-    stops: packStopsColumn(r),
+    stops: r.stops,
     total_km: r.totalKm,
     return_to_start: r.returnToStart,
     optimized_at: r.optimizedAt,
@@ -818,8 +830,16 @@ export async function saveData(data: AppData): Promise<void> {
     preset_start_address: synced.presetStartAddress,
     preset_start_lat: synced.presetStartLat,
     preset_start_lng: synced.presetStartLng,
+    retiradas_draft: synced.retiradasDraft || "",
   };
   let settingsUp = await sb.from("app_settings").upsert(settingsPayload);
+  if (settingsUp.error && /retiradas_draft/i.test(settingsUp.error.message)) {
+    console.warn(
+      "Rode supabase/migration_retiradas_draft.sql para persistir o rascunho geral.",
+    );
+    const { retiradas_draft: _rd, ...withoutDraft } = settingsPayload;
+    settingsUp = await sb.from("app_settings").upsert(withoutDraft);
+  }
   if (settingsUp.error && /preset_start/i.test(settingsUp.error.message)) {
     settingsUp = await sb.from("app_settings").upsert({
       id: 1,
