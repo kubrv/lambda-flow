@@ -754,6 +754,18 @@ a {
   color: #fbbf24;
 }
 
+.retiradas-draft-field > span em {
+  font-style: normal;
+  font-weight: 600;
+  color: rgba(251, 191, 36, 0.75);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.retiradas-draft-above-cal {
+  margin: 0 0 0.85rem;
+}
+
 .retiradas-draft-readonly {
   margin: 0.35rem 0 0.75rem;
   padding: 0.75rem 0.85rem;

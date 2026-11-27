@@ -7,6 +7,8 @@ import { ValuesAdmin } from "./admin/ValuesAdmin";
 import { BillingScreen } from "./billing/BillingScreen";
 import type { Company } from "../lib/auth";
 import type { AppData } from "../lib/types";
+import { getRoute } from "../lib/types";
+import { formatDateShort } from "../lib/dates";
 
 export type AdminTab =
   | "rotas"
@@ -90,6 +92,32 @@ export function AdminShell({
 
       {tab === "rotas" ? (
         <div className="admin-rotas-layout">
+          <label className="notes-field retiradas-draft-field retiradas-draft-above-cal">
+            <span>
+              Rascunho de retiradas
+              <em> · {formatDateShort(date)}</em>
+            </span>
+            <textarea
+              className="notes-input"
+              rows={3}
+              value={getRoute(data, date).retiradasDraft || ""}
+              onChange={(e) => {
+                const current = getRoute(data, date);
+                onChange({
+                  ...data,
+                  routesByDate: {
+                    ...data.routesByDate,
+                    [date]: {
+                      ...current,
+                      date,
+                      retiradasDraft: e.target.value,
+                    },
+                  },
+                });
+              }}
+              placeholder="Anote aqui o que ainda falta retirar no dia (clínicas, OS, caixas…). Salva junto com a rota do dia selecionado."
+            />
+          </label>
           <MonthCalendar
             year={year}
             monthIndex={monthIndex}
