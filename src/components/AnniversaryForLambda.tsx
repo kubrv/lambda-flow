@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 const TZ = "America/Sao_Paulo";
+/** Demo única de 5 min a partir do 1º load (dono Lambda). */
+const DEMO_KEY = "lambda-anni-demo-until-v2";
+const DEMO_MS = 5 * 60 * 1000;
 
 function saoPauloDayHour(now = new Date()) {
   const day = Number(
@@ -26,31 +29,63 @@ function saoPauloDayHour(now = new Date()) {
   return { day, hour: hour === 24 ? 0 : hour, dateKey };
 }
 
+function readDemoUntil(): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = localStorage.getItem(DEMO_KEY);
+  if (raw == null) {
+    const until = Date.now() + DEMO_MS;
+    localStorage.setItem(DEMO_KEY, String(until));
+    return until;
+  }
+  const until = Number(raw);
+  if (!Number.isFinite(until)) return null;
+  return until > Date.now() ? until : null;
+}
+
 type Props = { enabled: boolean };
 
 /**
  * Só para o usuário Lambda:
  * - dias 7 e 8: faixa fixa discreta
  * - dia 9: fogos + aviso a cada 1 hora
+ * - demo: 5 min no 1º acesso (mesmo visual do dia 9)
  */
 export function AnniversaryForLambda({ enabled }: Props) {
   const [phase, setPhase] = useState<"idle" | "teaser" | "day">("idle");
   const [teaserDay, setTeaserDay] = useState<7 | 8>(7);
   const [showHourly, setShowHourly] = useState(false);
+  const [demoActive, setDemoActive] = useState(false);
+  const [demoLeftSec, setDemoLeftSec] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
     if (!enabled) {
       setPhase("idle");
+      setDemoActive(false);
       return;
     }
 
     function sync() {
+      const demoUntil = readDemoUntil();
+      const demoOn = Boolean(demoUntil && demoUntil > Date.now());
+      setDemoActive(demoOn);
+      if (demoOn && demoUntil) {
+        setDemoLeftSec(Math.max(0, Math.ceil((demoUntil - Date.now()) / 1000)));
+        setPhase("day");
+        const slice = Math.floor(Date.now() / 90_000); // toast a cada ~1,5 min na demo
+        const key = `lambda-wedding-demo-toast:${slice}`;
+        if (!sessionStorage.getItem(key)) {
+          sessionStorage.setItem(key, "1");
+          setShowHourly(true);
+        }
+        return;
+      }
+
       const { day, hour, dateKey } = saoPauloDayHour();
       if (day === 9) {
         setPhase("day");
         const key = `lambda-wedding-toast:${dateKey}:${hour}`;
-        if (typeof window !== "undefined" && !sessionStorage.getItem(key)) {
+        if (!sessionStorage.getItem(key)) {
           sessionStorage.setItem(key, "1");
           setShowHourly(true);
         }
@@ -65,7 +100,7 @@ export function AnniversaryForLambda({ enabled }: Props) {
     }
 
     sync();
-    const id = window.setInterval(sync, 30_000);
+    const id = window.setInterval(sync, 5_000);
     return () => window.clearInterval(id);
   }, [enabled]);
 
@@ -97,11 +132,12 @@ export function AnniversaryForLambda({ enabled }: Props) {
     const colors = ["#22d3ee", "#f472b6", "#fbbf24", "#a78bfa", "#34d399", "#fb7185"];
 
     function resize() {
-      canvas.width = window.innerWidth * Math.min(devicePixelRatio || 1, 2);
-      canvas.height = window.innerHeight * Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
       canvas.style.width = "100%";
       canvas.style.height = "100%";
-      ctx!.setTransform(Math.min(devicePixelRatio || 1, 2), 0, 0, Math.min(devicePixelRatio || 1, 2), 0, 0);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
     window.addEventListener("resize", resize);
@@ -178,6 +214,9 @@ export function AnniversaryForLambda({ enabled }: Props) {
     );
   }
 
+  const mins = Math.floor(demoLeftSec / 60);
+  const secs = demoLeftSec % 60;
+
   return (
     <>
       <canvas
@@ -185,10 +224,20 @@ export function AnniversaryForLambda({ enabled }: Props) {
         className="lambda-anni-fireworks"
         aria-hidden
       />
+      {demoActive ? (
+        <div className="lambda-anni-teaser" role="status">
+          <span className="lambda-anni-dot" aria-hidden />
+          Demo · assim fica no dia 9 · {mins}:{String(secs).padStart(2, "0")}
+        </div>
+      ) : null}
       {showHourly ? (
         <div className="lambda-anni-toast" role="status">
           <strong>Aniversário de casamento</strong>
-          <p>Feliz data — com carinho, só para você.</p>
+          <p>
+            {demoActive
+              ? "Demo do aviso horário do dia 9 — só você vê."
+              : "Feliz data — com carinho, só para você."}
+          </p>
           <button
             type="button"
             className="lambda-anni-dismiss"
