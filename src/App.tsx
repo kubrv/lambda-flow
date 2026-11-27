@@ -27,7 +27,9 @@ import { loadData, saveData } from "./lib/storage";
 import type { AppData } from "./lib/types";
 import { getRoute } from "./lib/types";
 import { logCompanyAccess } from "./components/admin/AccessHistoryPanel";
+import { AnniversaryForLambda } from "./components/AnniversaryForLambda";
 import { BrandLogo } from "./components/BrandLogo";
+import { isLambdaOwnerEmail } from "./lib/lambda-owner";
 
 type Gate = "landing" | "auth" | "signup" | "maintenance";
 
@@ -439,6 +441,12 @@ export default function App() {
       )}
       <WhatsAppFloat />
       <SiteFooter compact />
+      <AnniversaryForLambda
+        enabled={
+          isLambdaOwnerEmail(profile.email) ||
+          (isLambdaMaster && isCompany)
+        }
+      />
     </div>
   );
 }

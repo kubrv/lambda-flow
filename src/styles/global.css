@@ -3114,3 +3114,86 @@ a {
 .maintenance-screen h1 {
   margin: 0.5rem 0;
 }
+
+/* —— Aniversário de casamento (somente dono Lambda) —— */
+.lambda-anni-teaser {
+  position: fixed;
+  left: 50%;
+  bottom: 0.85rem;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(92vw, 28rem);
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(7, 16, 24, 0.88);
+  color: #fce7f3;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.lambda-anni-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #f472b6;
+  box-shadow: 0 0 10px rgba(244, 114, 182, 0.8);
+  flex-shrink: 0;
+}
+
+.lambda-anni-fireworks {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.lambda-anni-toast {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 90;
+  width: min(92vw, 18rem);
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  background: linear-gradient(160deg, rgba(20, 10, 24, 0.95), rgba(7, 16, 24, 0.95));
+  color: #fdf2f8;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.lambda-anni-toast strong {
+  display: block;
+  font-size: 0.92rem;
+  margin-bottom: 0.25rem;
+}
+
+.lambda-anni-toast p {
+  margin: 0 0 0.65rem;
+  font-size: 0.8rem;
+  color: #fbcfe8;
+  line-height: 1.4;
+}
+
+.lambda-anni-dismiss {
+  appearance: none;
+  border: 1px solid rgba(244, 114, 182, 0.35);
+  background: rgba(244, 114, 182, 0.12);
+  color: #fce7f3;
+  border-radius: 8px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lambda-anni-dismiss:hover {
+  background: rgba(244, 114, 182, 0.22);
+}
