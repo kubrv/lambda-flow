@@ -131,6 +131,7 @@ export function RouteEditor({
   const [formEpoch, setFormEpoch] = useState(0);
   const [liveKm, setLiveKm] = useState(0);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [retiradasDraft, setRetiradasDraft] = useState("");
 
   // Recarrega ao trocar a data ou após limpar (formEpoch).
   useEffect(() => {
@@ -160,6 +161,7 @@ export function RouteEditor({
     setStopNotesEntrega(h.stopNotesEntrega);
     setStopNotesRetirada(h.stopNotesRetirada);
     setStopBoxes(h.stopBoxes);
+    setRetiradasDraft(route.retiradasDraft || "");
     setLiveKm(Number(route.totalKm) || 0);
     setExpandedIds([]);
     setFilter("");
@@ -167,6 +169,22 @@ export function RouteEditor({
     setMoveTarget({});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional
   }, [date, formEpoch]);
+
+  function persistRetiradasDraft(nextDraft: string) {
+    setRetiradasDraft(nextDraft);
+    const current = getRoute(data, date);
+    onChange({
+      ...data,
+      routesByDate: {
+        ...data.routesByDate,
+        [date]: {
+          ...current,
+          date,
+          retiradasDraft: nextDraft,
+        },
+      },
+    });
+  }
 
   useEffect(() => {
     setStatus({ kind: "idle", text: "" });
@@ -642,6 +660,7 @@ export function RouteEditor({
         adminReport: saved.adminReport || "",
         adminVerifiedAt: saved.adminVerifiedAt || null,
         adminVerifiedBy: saved.adminVerifiedBy || "",
+        retiradasDraft: retiradasDraft.trim(),
       };
 
       const price = resolveMotoboyPricePerKm(
@@ -828,6 +847,18 @@ export function RouteEditor({
             <strong>{draftBoxesTotal}</strong>
           </div>
         </div>
+
+        <label className="notes-field retiradas-draft-field">
+          <span>Rascunho de retiradas</span>
+          <textarea
+            className="notes-input"
+            rows={3}
+            value={retiradasDraft}
+            disabled={locked}
+            onChange={(e) => persistRetiradasDraft(e.target.value)}
+            placeholder="Anote aqui o que ainda falta retirar no dia (clínicas, OS, caixas…). Salva junto com a rota."
+          />
+        </label>
 
         <div className="route-stops-head">
           <div>

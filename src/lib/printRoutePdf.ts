@@ -107,6 +107,11 @@ export function buildDayRouteText(input: {
   if (input.route.returnToStart) {
     lines.push("Retorno ao ponto de partida: sim");
   }
+  if (input.route.retiradasDraft?.trim()) {
+    lines.push("");
+    lines.push("— Rascunho de retiradas —");
+    lines.push(input.route.retiradasDraft.trim());
+  }
   lines.push("");
 
   lines.push("— Partida —");
@@ -328,6 +333,14 @@ export function printDayRoutePdf(input: {
     <strong class="boxes-qty">${boxesSum}</strong>
   </div>
 
+  ${
+    input.route.retiradasDraft?.trim()
+      ? `<div class="draft-box"><strong>Rascunho de retiradas</strong><p>${esc(
+          input.route.retiradasDraft.trim(),
+        )}</p></div>`
+      : ""
+  }
+
   <div class="grid">
     <div>
       <strong>Motoboy</strong>${esc(motoboy?.name ?? "Não atribuído")}
@@ -455,6 +468,17 @@ export function printDayRoutePdf(input: {
       margin-top: 6px; padding-top: 6px;
       border-top: 1px dashed #c9d3d9;
       word-break: break-all;
+    }
+    .draft-box {
+      margin: 0 0 12px; padding: 10px 12px; border-radius: 6px;
+      border: 1px solid #e0a84a; background: #fff8eb;
+    }
+    .draft-box strong {
+      display: block; font-size: 8.5pt; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #9a6200; margin-bottom: 4px;
+    }
+    .draft-box p {
+      margin: 0; white-space: pre-wrap; color: #1a2a33; font-size: 10.5pt;
     }
     table { width: 100%; border-collapse: collapse; }
     td { vertical-align: top; padding: 8px 0; border-bottom: 1px solid #dde4e8; }

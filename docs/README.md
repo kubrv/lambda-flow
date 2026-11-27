@@ -29,6 +29,11 @@ Se o app mostrar `Could not find the table 'public.addresses'`, rode no **SQL Ed
 - Detalhes do endereço na rota: botão maior **Abrir detalhes**.
 - Calendário: dias anteriores ao dia atual mais escuros.
 - Banner **Modo administrador** + rótulo **Visualizar rotas como motoboy**.
+- **Rascunho de retiradas** na página inicial (Rotas / visão empresa): anotações livres do dia, salvas com a rota (jsonb `stops`).
+
+## Visão empresa (home)
+
+- Campo **Rascunho de retiradas** no editor de rotas e na visualização da rota (editável pela empresa; motoboy só lê se houver texto).
 
 ## WhatsApp — avisar dentista
 

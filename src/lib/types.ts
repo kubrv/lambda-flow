@@ -169,6 +169,11 @@ export type DayRoute = {
   adminReport?: string;
   adminVerifiedAt?: string | null;
   adminVerifiedBy?: string;
+  /**
+   * Rascunho livre do dia (visão empresa): o que ainda falta retirar /
+   * anotações de retirada antes de fechar nas paradas.
+   */
+  retiradasDraft?: string;
 };
 
 export type FinanceStatus = "open" | "paid";
@@ -228,6 +233,7 @@ export function emptyRoute(date: string): DayRoute {
     adminReport: "",
     adminVerifiedAt: null,
     adminVerifiedBy: "",
+    retiradasDraft: "",
   };
 }
 

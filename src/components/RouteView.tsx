@@ -324,6 +324,31 @@ export function RouteView({
         </div>
       ) : null}
 
+      {role === "company" ? (
+        <label className="notes-field retiradas-draft-field">
+          <span>Rascunho de retiradas</span>
+          <textarea
+            className="notes-input"
+            rows={3}
+            value={route.retiradasDraft || ""}
+            disabled={!canEditStops}
+            onChange={(e) => {
+              if (!onRouteChange) return;
+              onRouteChange({
+                ...route,
+                retiradasDraft: e.target.value,
+              });
+            }}
+            placeholder="Anote aqui o que ainda falta retirar no dia (clínicas, OS, caixas…)."
+          />
+        </label>
+      ) : route.retiradasDraft?.trim() ? (
+        <div className="retiradas-draft-readonly" role="note">
+          <strong>Rascunho de retiradas</strong>
+          <p>{route.retiradasDraft.trim()}</p>
+        </div>
+      ) : null}
+
       {!hasStart && !hasStops ? (
         <div className="empty">Nenhuma rota montada para este dia ainda.</div>
       ) : (

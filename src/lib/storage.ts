@@ -117,18 +117,58 @@ function mapStops(stops: Stop[] | null | undefined): Stop[] {
   });
 }
 
+/** Empacota paradas + rascunho de retiradas no jsonb `stops` (sem migration). */
+function packStopsColumn(route: DayRoute): unknown {
+  const draft = (route.retiradasDraft || "").trim();
+  if (!draft) return route.stops;
+  return {
+    v: 1,
+    stops: route.stops,
+    retiradasDraft: draft,
+  };
+}
+
+function unpackStopsColumn(raw: unknown): {
+  stops: Stop[];
+  retiradasDraft: string;
+} {
+  if (Array.isArray(raw)) {
+    return { stops: mapStops(raw), retiradasDraft: "" };
+  }
+  if (raw && typeof raw === "object") {
+    const obj = raw as {
+      stops?: Stop[] | null;
+      list?: Stop[] | null;
+      retiradasDraft?: string | null;
+    };
+    const list = Array.isArray(obj.stops)
+      ? obj.stops
+      : Array.isArray(obj.list)
+        ? obj.list
+        : null;
+    if (list) {
+      return {
+        stops: mapStops(list),
+        retiradasDraft: String(obj.retiradasDraft || "").trim(),
+      };
+    }
+  }
+  return { stops: [], retiradasDraft: "" };
+}
+
 function mapDateRoute(row: DateRouteRow): DayRoute {
   const date = String(row.route_date).slice(0, 10);
   const rawStatus = (row.completion_status || "open").toLowerCase();
   const completionStatus =
     rawStatus === "verified" || rawStatus === "completed" ? rawStatus : "open";
+  const unpacked = unpackStopsColumn(row.stops);
   return {
     date,
     startAddress: row.start_address || "",
     startLat: row.start_lat,
     startLng: row.start_lng,
     motoboyId: row.motoboy_id,
-    stops: mapStops(row.stops),
+    stops: unpacked.stops,
     totalKm: Number(row.total_km || 0),
     returnToStart: Boolean(row.return_to_start),
     optimizedAt: row.optimized_at,
@@ -139,6 +179,7 @@ function mapDateRoute(row: DateRouteRow): DayRoute {
     adminReport: row.admin_report || "",
     adminVerifiedAt: row.admin_verified_at || null,
     adminVerifiedBy: row.admin_verified_by || "",
+    retiradasDraft: unpacked.retiradasDraft,
   };
 }
 
@@ -675,7 +716,7 @@ export async function saveData(data: AppData): Promise<void> {
     start_lat: r.startLat,
     start_lng: r.startLng,
     motoboy_id: r.motoboyId,
-    stops: r.stops,
+    stops: packStopsColumn(r),
     total_km: r.totalKm,
     return_to_start: r.returnToStart,
     optimized_at: r.optimizedAt,
