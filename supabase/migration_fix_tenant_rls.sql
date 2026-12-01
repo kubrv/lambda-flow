@@ -3,7 +3,22 @@
 -- explícito o bastante para upsert (INSERT … ON CONFLICT DO UPDATE).
 -- Rode no SQL Editor do Supabase.
 
--- 1) Helper SECURITY DEFINER: lê company_id do profile sem bater no RLS de profiles
+-- 1) Helpers SECURITY DEFINER: leem profiles sem bater no RLS
+create or replace function public.user_company_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select company_id
+  from public.profiles
+  where user_id = auth.uid()
+    and company_id is not null
+  order by case when role = 'company' then 0 else 1 end
+  limit 1;
+$$;
+
 create or replace function public.user_company_ids()
 returns setof uuid
 language sql
@@ -16,10 +31,6 @@ as $$
   where user_id = auth.uid()
     and company_id is not null;
 $$;
-
-revoke all on function public.user_company_ids() from public;
-grant execute on function public.user_company_ids() to authenticated;
-grant execute on function public.user_company_ids() to anon;
 
 create or replace function public.user_is_company_admin()
 returns boolean
@@ -37,47 +48,56 @@ as $$
   );
 $$;
 
+revoke all on function public.user_company_id() from public;
+revoke all on function public.user_company_ids() from public;
 revoke all on function public.user_is_company_admin() from public;
+grant execute on function public.user_company_id() to authenticated;
+grant execute on function public.user_company_ids() to authenticated;
 grant execute on function public.user_is_company_admin() to authenticated;
-grant execute on function public.user_is_company_admin() to anon;
+
+grant select, insert, update, delete on table public.motoboys to authenticated;
 
 -- 2) Recria policies das tabelas de tenant
 -- motoboys
 alter table public.motoboys enable row level security;
-drop policy if exists "motoboys_all" on public.motoboys;
-drop policy if exists "motoboys_company" on public.motoboys;
-drop policy if exists "motoboys_select" on public.motoboys;
-drop policy if exists "motoboys_insert" on public.motoboys;
-drop policy if exists "motoboys_update" on public.motoboys;
-drop policy if exists "motoboys_delete" on public.motoboys;
+do $$
+declare r record;
+begin
+  for r in
+    select policyname from pg_policies
+    where schemaname = 'public' and tablename = 'motoboys'
+  loop
+    execute format('drop policy if exists %I on public.motoboys', r.policyname);
+  end loop;
+end $$;
 
 create policy "motoboys_select" on public.motoboys
   for select to authenticated
-  using (company_id in (select public.user_company_ids()));
+  using (company_id = public.user_company_id());
 
 create policy "motoboys_insert" on public.motoboys
   for insert to authenticated
   with check (
     public.user_is_company_admin()
-    and company_id in (select public.user_company_ids())
+    and company_id = public.user_company_id()
   );
 
 create policy "motoboys_update" on public.motoboys
   for update to authenticated
   using (
     public.user_is_company_admin()
-    and company_id in (select public.user_company_ids())
+    and company_id = public.user_company_id()
   )
   with check (
     public.user_is_company_admin()
-    and company_id in (select public.user_company_ids())
+    and company_id = public.user_company_id()
   );
 
 create policy "motoboys_delete" on public.motoboys
   for delete to authenticated
   using (
     public.user_is_company_admin()
-    and company_id in (select public.user_company_ids())
+    and company_id = public.user_company_id()
   );
 
 -- addresses

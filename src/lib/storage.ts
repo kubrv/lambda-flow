@@ -86,7 +86,7 @@ type SettingsRow = {
 const TENANT_HINT =
   " Rode no Supabase SQL Editor: supabase/migration_tenant_company_data.sql";
 const RLS_HINT =
-  " Rode no Supabase SQL Editor: supabase/migration_fix_tenant_rls.sql (e confirme que seu profile tem company_id).";
+  " Rode no Supabase SQL Editor: supabase/migration_fix_motoboys_rls.sql (e confirme profiles.role='company' + company_id).";
 
 function explainWriteError(message: string, entity: string): Error {
   if (/row-level security|rls/i.test(message)) {

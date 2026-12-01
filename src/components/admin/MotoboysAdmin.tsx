@@ -92,7 +92,7 @@ export function MotoboysAdmin({ data, companyId, onChange }: Props) {
     return Number.isFinite(n) && n > 0 ? n : DEFAULT_PRICE_PER_KM;
   }
 
-  function add() {
+  async function add() {
     setErr("");
     const n = draft.name.trim();
     if (!n) {
@@ -105,12 +105,22 @@ export function MotoboysAdmin({ data, companyId, onChange }: Props) {
       draft,
       parsePrice,
     );
-    onChange({ ...data, motoboys: [...data.motoboys, motoboy] });
+    const nextData = { ...data, motoboys: [...data.motoboys, motoboy] };
+    onChange(nextData);
     setDraft(emptyDraft());
     setShowAdd(false);
-    setMsg(
-      "Motoboy cadastrado. Abra Gerenciar e informe usuário + celular para gerar o 1º acesso.",
-    );
+    setBusyId(motoboy.id);
+    try {
+      await saveData(nextData, companyId);
+      setMsg(
+        "Motoboy cadastrado. Abra Gerenciar e informe usuário + celular para gerar o 1º acesso.",
+      );
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Falha ao salvar motoboy.");
+      setMsg("");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   function saveEdit() {
