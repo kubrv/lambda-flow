@@ -46,6 +46,18 @@ export function ValuesAdmin({ data, onChange }: Props) {
     setMsg("Partida padrão salva com ponto no mapa.");
   }
 
+  function clearPreset() {
+    setErr("");
+    setResolved(null);
+    onChange({
+      ...data,
+      presetStartAddress: "",
+      presetStartLat: null,
+      presetStartLng: null,
+    });
+    setMsg("Partida padrão removida.");
+  }
+
   function saveDefaultMotoboy(id: string) {
     onChange({
       ...data,
@@ -89,6 +101,11 @@ export function ValuesAdmin({ data, onChange }: Props) {
           <button type="button" className="btn primary" onClick={save}>
             Salvar partida
           </button>
+          {seed.address.trim() || resolved?.address ? (
+            <button type="button" className="btn ghost" onClick={clearPreset}>
+              Limpar partida
+            </button>
+          ) : null}
         </div>
 
         <div className="field">

@@ -1,58 +1,28 @@
 import { normalizeAddress } from "./parseAddress";
 import type { AppData, Motoboy } from "./types";
-import { DEFAULT_PRICE_PER_KM, FALLBACK_START_ADDRESS } from "./types";
+import { DEFAULT_PRICE_PER_KM } from "./types";
 
+/** Só o que a empresa salvou — sem endereço “de fábrica”. */
 export function resolvePresetStart(data: AppData): {
   address: string;
   lat: number | null;
   lng: number | null;
 } {
-  if (data.presetStartAddress?.trim()) {
-    return {
-      address: data.presetStartAddress.trim(),
-      lat: data.presetStartLat,
-      lng: data.presetStartLng,
-    };
+  const address = data.presetStartAddress?.trim() || "";
+  if (!address) {
+    return { address: "", lat: null, lng: null };
   }
-
-  const sundays = Object.values(data.routesByDate)
-    .filter((r) => r.startAddress.trim())
-    .filter((r) => {
-      const [y, m, d] = r.date.split("-").map(Number);
-      return new Date(y, m - 1, d).getDay() === 0;
-    })
-    .sort((a, b) => b.date.localeCompare(a.date));
-
-  if (sundays[0]) {
-    return {
-      address: sundays[0].startAddress.trim(),
-      lat: sundays[0].startLat,
-      lng: sundays[0].startLng,
-    };
-  }
-
-  const legacy = data.weekdayLegacy.dom;
-  if (legacy?.startAddress?.trim()) {
-    return {
-      address: legacy.startAddress.trim(),
-      lat: legacy.startLat,
-      lng: legacy.startLng,
-    };
-  }
-
-  const cached = data.coordCache[normalizeAddress(FALLBACK_START_ADDRESS)];
   return {
-    address: FALLBACK_START_ADDRESS,
-    lat: cached?.lat ?? null,
-    lng: cached?.lng ?? null,
+    address,
+    lat: data.presetStartLat,
+    lng: data.presetStartLng,
   };
 }
 
 export function isPresetStart(address: string, data: AppData): boolean {
-  return (
-    normalizeAddress(address) ===
-    normalizeAddress(resolvePresetStart(data).address)
-  );
+  const preset = resolvePresetStart(data).address;
+  if (!preset.trim() || !address.trim()) return false;
+  return normalizeAddress(address) === normalizeAddress(preset);
 }
 
 export function isAutoStopLabel(label?: string | null): boolean {

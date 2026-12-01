@@ -13,7 +13,6 @@ import {
   createId,
   emptyRoute,
   DEFAULT_PRICE_PER_KM,
-  FALLBACK_START_ADDRESS,
   resolveStopKinds,
   resolveStopNotes,
   normalizeBoxes,
@@ -222,7 +221,7 @@ function blankData(): AppData {
     addresses: [],
     routesByDate: {},
     weekdayLegacy: {},
-    presetStartAddress: FALLBACK_START_ADDRESS,
+    presetStartAddress: "",
     presetStartLat: null,
     presetStartLng: null,
     defaultMotoboyId: null,
@@ -541,15 +540,6 @@ export async function loadData(companyId?: string | null): Promise<AppData> {
     };
   }
   data.weekdayLegacy = legacy;
-
-  if (!data.presetStartAddress?.trim() || data.presetStartAddress === FALLBACK_START_ADDRESS) {
-    const sun = legacy.dom;
-    if (sun?.startAddress?.trim()) {
-      data.presetStartAddress = sun.startAddress.trim();
-      data.presetStartLat = sun.startLat;
-      data.presetStartLng = sun.startLng;
-    }
-  }
 
   const legacyDrafts: string[] = [];
   if (!dateRoutesRes.error && dateRoutesRes.data) {

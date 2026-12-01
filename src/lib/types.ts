@@ -246,6 +246,3 @@ export function createId(): string {
 }
 
 export const DEFAULT_PRICE_PER_KM = 2;
-
-export const FALLBACK_START_ADDRESS =
-  "Rua União, 510, Residencial São Pedro, Poá - SP";
