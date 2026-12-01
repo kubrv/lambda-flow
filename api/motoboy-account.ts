@@ -156,6 +156,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await sb.from("profiles").upsert({
         user_id: userId,
         role: "motoboy",
+        company_id: moto.company_id || null,
         motoboy_id: moto.id,
         full_name: moto.name || "",
         email,
@@ -254,6 +255,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await sb.from("profiles").upsert({
         user_id: userId,
         role: "motoboy",
+        company_id: moto.company_id || null,
         motoboy_id: motoboyId,
         full_name: name,
         email: email || null,
@@ -279,9 +281,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === "reset-all-logins") {
+      const companyId = String(body.companyId || "").trim();
+      if (!companyId) {
+        return res.status(400).json({
+          ok: false,
+          error: "Informe companyId para zerar só os motoboys desta empresa.",
+        });
+      }
       const { data: motos, error: listErr } = await sb
         .from("motoboys")
-        .select("id, user_id, email, username, name");
+        .select("id, user_id, email, username, name")
+        .eq("company_id", companyId);
       if (listErr) throw listErr;
 
       const deletedUsers: string[] = [];
@@ -293,11 +303,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      // Perfis de motoboy (mesmo sem user_id na tabela motoboys)
+      // Perfis de motoboy desta empresa
       const { data: motoProfiles } = await sb
         .from("profiles")
         .select("user_id")
-        .eq("role", "motoboy");
+        .eq("role", "motoboy")
+        .eq("company_id", companyId);
       for (const p of motoProfiles || []) {
         const uid = String(p.user_id);
         if (!deletedUsers.includes(uid)) {
@@ -305,7 +316,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           deletedUsers.push(uid);
         }
       }
-      await sb.from("profiles").delete().eq("role", "motoboy");
+      await sb
+        .from("profiles")
+        .delete()
+        .eq("role", "motoboy")
+        .eq("company_id", companyId);
 
       const clear = await sb
         .from("motoboys")
@@ -317,7 +332,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           access_code_hash: null,
           access_code_expires_at: null,
         })
-        .neq("id", "00000000-0000-0000-0000-000000000000");
+        .eq("company_id", companyId);
       if (clear.error && /column|email|username/i.test(clear.error.message)) {
         return res.status(500).json({
           ok: false,
@@ -331,7 +346,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await sb
         .from("invite_codes")
         .update({ active: false })
-        .eq("role", "motoboy");
+        .eq("role", "motoboy")
+        .eq("company_id", companyId);
 
       return res.status(200).json({
         ok: true,
@@ -407,11 +423,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { data: existing } = await sb
       .from("motoboys")
-      .select("user_id,password_set")
+      .select("user_id,password_set,company_id")
       .eq("id", motoboyId)
       .maybeSingle();
 
     let userId = (existing?.user_id as string) || null;
+    const motoboyCompanyId = (existing?.company_id as string) || null;
     // Senha provisória no Auth = 4 dígitos repetidos (mín. 6 no Supabase)
     const tempAuthPassword = `${accessCode}${accessCode}`;
     if (!userId) {
@@ -460,6 +477,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await sb.from("profiles").upsert({
       user_id: userId,
       role: "motoboy",
+      company_id: motoboyCompanyId,
       motoboy_id: motoboyId,
       full_name: name,
       email,

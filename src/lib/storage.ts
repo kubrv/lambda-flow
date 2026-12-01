@@ -74,7 +74,8 @@ type AddressRow = {
 };
 
 type SettingsRow = {
-  id: number;
+  id?: number;
+  company_id?: string;
   price_per_km: number | null;
   preset_start_address?: string | null;
   preset_start_lat?: number | null;
@@ -82,6 +83,38 @@ type SettingsRow = {
   retiradas_draft?: string | null;
   default_motoboy_id?: string | null;
 };
+
+const TENANT_HINT =
+  " Rode no Supabase SQL Editor: supabase/migration_tenant_company_data.sql";
+
+/** Empresa do usuário logado (ou explícita). Isola dados por tenant. */
+async function resolveCompanyId(explicit?: string | null): Promise<string> {
+  if (explicit?.trim()) return explicit.trim();
+  const sb = getSupabase();
+  const {
+    data: { user },
+    error: userErr,
+  } = await sb.auth.getUser();
+  if (userErr || !user) {
+    throw new Error("Faça login para carregar os dados da empresa.");
+  }
+  const { data, error } = await sb
+    .from("profiles")
+    .select("company_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data?.company_id) {
+    throw new Error(
+      "Conta sem empresa vinculada. Peça acesso ao administrador.",
+    );
+  }
+  return String(data.company_id);
+}
+
+function tenantColumnMissing(message: string): boolean {
+  return /company_id|column/i.test(message);
+}
 
 type FinanceRow = {
   id: string;
@@ -343,13 +376,14 @@ function seedWeekFromLegacy(
   return { ...data, routesByDate };
 }
 
-export async function loadData(): Promise<AppData> {
+export async function loadData(companyId?: string | null): Promise<AppData> {
   if (!isSupabaseConfigured()) {
     throw new Error(
       "Supabase não configurado. Configure as variáveis no Vercel.",
     );
   }
 
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
   const [
     motoboysRes,
@@ -360,17 +394,35 @@ export async function loadData(): Promise<AppData> {
     settingsRes,
     financeRes,
   ] = await Promise.all([
-    sb.from("motoboys").select("*").order("created_at"),
-    sb.from("day_routes").select("*"),
-    sb.from("date_routes").select("*"),
+    sb.from("motoboys").select("*").eq("company_id", cid).order("created_at"),
+    sb.from("day_routes").select("*").eq("company_id", cid),
+    sb.from("date_routes").select("*").eq("company_id", cid),
     sb.from("coord_cache").select("address_key,lat,lng"),
-    sb.from("addresses").select("*").order("created_at"),
-    sb.from("app_settings").select("*").eq("id", 1).maybeSingle(),
-    sb.from("finance_entries").select("*").order("created_at"),
+    sb.from("addresses").select("*").eq("company_id", cid).order("created_at"),
+    sb.from("app_settings").select("*").eq("company_id", cid).maybeSingle(),
+    sb
+      .from("finance_entries")
+      .select("*")
+      .eq("company_id", cid)
+      .order("created_at"),
   ]);
 
-  if (motoboysRes.error) throw new Error(motoboysRes.error.message);
-  if (legacyRes.error) throw new Error(legacyRes.error.message);
+  if (motoboysRes.error) {
+    if (tenantColumnMissing(motoboysRes.error.message)) {
+      throw new Error(
+        `Dados ainda não isolados por empresa.${TENANT_HINT}`,
+      );
+    }
+    throw new Error(motoboysRes.error.message);
+  }
+  if (legacyRes.error) {
+    if (tenantColumnMissing(legacyRes.error.message)) {
+      throw new Error(
+        `Dados ainda não isolados por empresa.${TENANT_HINT}`,
+      );
+    }
+    throw new Error(legacyRes.error.message);
+  }
   if (cacheRes.error) throw new Error(cacheRes.error.message);
 
   const data = blankData();
@@ -439,10 +491,16 @@ export async function loadData(): Promise<AppData> {
       createdAt: row.created_at || undefined,
     }));
   } else if (addressesRes.error) {
+    if (tenantColumnMissing(addressesRes.error.message)) {
+      throw new Error(
+        `Dados ainda não isolados por empresa.${TENANT_HINT}`,
+      );
+    }
     // Fallback se select * falhar por coluna nova / tabela antiga
     const legacyAddr = await sb
       .from("addresses")
-      .select("id,label,address,lat,lng,created_at")
+      .select("id,label,address,lat,lng,created_at,company_id")
+      .eq("company_id", cid)
       .order("created_at");
     if (legacyAddr.error) {
       const hint = /Could not find the table|does not exist|schema cache/i.test(
@@ -549,7 +607,7 @@ export async function loadData(): Promise<AppData> {
   );
   if (recovered.length) {
     try {
-      await upsertAddressesOnly(recovered);
+      await upsertAddressesOnly(recovered, cid);
     } catch (err) {
       console.warn(
         "Recuperação de endereços a partir das rotas falhou:",
@@ -561,11 +619,15 @@ export async function loadData(): Promise<AppData> {
   return withCatalog;
 }
 
-async function upsertAddressesOnly(addresses: SavedAddress[]): Promise<void> {
+async function upsertAddressesOnly(
+  addresses: SavedAddress[],
+  companyId: string,
+): Promise<void> {
   if (!addresses.length) return;
   const sb = getSupabase();
   const rows = addresses.map((a) => ({
     id: a.id,
+    company_id: companyId,
     label: a.label,
     address: a.address,
     complement: a.complement?.trim() || "",
@@ -576,6 +638,9 @@ async function upsertAddressesOnly(addresses: SavedAddress[]): Promise<void> {
     active: a.active !== false,
   }));
   let up = await sb.from("addresses").upsert(rows);
+  if (up.error && tenantColumnMissing(up.error.message) && /company_id/i.test(up.error.message)) {
+    throw new Error(`Não foi possível salvar endereços.${TENANT_HINT}`);
+  }
   if (up.error && /whatsapp|active|complement|hours|column/i.test(up.error.message)) {
     if (/whatsapp/i.test(up.error.message)) {
       console.warn(
@@ -602,8 +667,9 @@ async function upsertAddressesOnly(addresses: SavedAddress[]): Promise<void> {
   }
   if (up.error && /complement|hours|column/i.test(up.error.message)) {
     up = await sb.from("addresses").upsert(
-      rows.map(({ id, label, address, lat, lng }) => ({
+      rows.map(({ id, company_id, label, address, lat, lng }) => ({
         id,
+        company_id,
         label,
         address,
         lat,
@@ -616,6 +682,7 @@ async function upsertAddressesOnly(addresses: SavedAddress[]): Promise<void> {
     for (const row of rows) {
       const one = await sb.from("addresses").upsert({
         id: row.id,
+        company_id: row.company_id,
         label: row.label,
         address: row.address,
         lat: row.lat,
@@ -631,35 +698,68 @@ async function upsertAddressesOnly(addresses: SavedAddress[]): Promise<void> {
 }
 
 /** Remoção explícita — nunca apagar por “sumiu do estado do browser”. */
-export async function deleteSavedAddress(id: string): Promise<void> {
+export async function deleteSavedAddress(
+  id: string,
+  companyId?: string | null,
+): Promise<void> {
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
-  const { error } = await sb.from("addresses").delete().eq("id", id);
+  const { error } = await sb
+    .from("addresses")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", cid);
   if (error) throw new Error(error.message);
 }
 
-export async function deleteMotoboyRow(id: string): Promise<void> {
+export async function deleteMotoboyRow(
+  id: string,
+  companyId?: string | null,
+): Promise<void> {
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
-  const { error } = await sb.from("motoboys").delete().eq("id", id);
+  const { error } = await sb
+    .from("motoboys")
+    .delete()
+    .eq("id", id)
+    .eq("company_id", cid);
   if (error) throw new Error(error.message);
 }
 
-export async function deleteFinanceRows(ids: string[]): Promise<void> {
+export async function deleteFinanceRows(
+  ids: string[],
+  companyId?: string | null,
+): Promise<void> {
   if (!ids.length) return;
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
-  const { error } = await sb.from("finance_entries").delete().in("id", ids);
+  const { error } = await sb
+    .from("finance_entries")
+    .delete()
+    .in("id", ids)
+    .eq("company_id", cid);
   if (error) throw new Error(error.message);
 }
 
-export async function deleteDateRoute(routeDate: string): Promise<void> {
+export async function deleteDateRoute(
+  routeDate: string,
+  companyId?: string | null,
+): Promise<void> {
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
   const { error } = await sb
     .from("date_routes")
     .delete()
-    .eq("route_date", routeDate);
+    .eq("route_date", routeDate)
+    .eq("company_id", cid);
   if (error) throw new Error(error.message);
 }
 
-export async function saveData(data: AppData): Promise<void> {
+export async function saveData(
+  data: AppData,
+  companyId?: string | null,
+): Promise<void> {
+  const cid = await resolveCompanyId(companyId);
   const sb = getSupabase();
   const synced = syncCatalogFromRoutes(data);
 
@@ -668,6 +768,7 @@ export async function saveData(data: AppData): Promise<void> {
   if (synced.motoboys.length) {
     const fullRows = synced.motoboys.map((m) => ({
       id: m.id,
+      company_id: cid,
       name: m.name,
       phone: m.phone ?? null,
       company: m.company?.trim() || null,
@@ -683,10 +784,17 @@ export async function saveData(data: AppData): Promise<void> {
     }));
     const up = await sb.from("motoboys").upsert(fullRows);
     if (up.error) {
+      if (
+        tenantColumnMissing(up.error.message) &&
+        /company_id/i.test(up.error.message)
+      ) {
+        throw new Error(`Não foi possível salvar motoboys.${TENANT_HINT}`);
+      }
       if (/email|username|pay_day|pay_method|pix_key|password_set|user_id|column/i.test(up.error.message)) {
         const mid = await sb.from("motoboys").upsert(
           synced.motoboys.map((m) => ({
             id: m.id,
+            company_id: cid,
             name: m.name,
             phone: m.phone ?? null,
             company: m.company?.trim() || null,
@@ -695,9 +803,13 @@ export async function saveData(data: AppData): Promise<void> {
           })),
         );
         if (mid.error && /company|price_per_km|column/i.test(mid.error.message)) {
+          if (/company_id/i.test(mid.error.message)) {
+            throw new Error(`Não foi possível salvar motoboys.${TENANT_HINT}`);
+          }
           const fallback = await sb.from("motoboys").upsert(
             synced.motoboys.map((m) => ({
               id: m.id,
+              company_id: cid,
               name: m.name,
               phone: m.phone ?? null,
             })),
@@ -721,13 +833,14 @@ export async function saveData(data: AppData): Promise<void> {
 
   if (synced.addresses.length) {
     try {
-      await upsertAddressesOnly(synced.addresses);
+      await upsertAddressesOnly(synced.addresses, cid);
     } catch (e) {
       throw e instanceof Error ? e : new Error(String(e));
     }
   }
 
   const dateRows = Object.values(synced.routesByDate).map((r) => ({
+    company_id: cid,
     route_date: r.date,
     start_address: r.startAddress,
     start_lat: r.startLat,
@@ -748,7 +861,9 @@ export async function saveData(data: AppData): Promise<void> {
 
   // Rotas: só upsert. Limpar um dia chama deleteDateRoute() explicitamente.
   if (dateRows.length) {
-    let dateUp = await sb.from("date_routes").upsert(dateRows);
+    let dateUp = await sb
+      .from("date_routes")
+      .upsert(dateRows, { onConflict: "company_id,route_date" });
     if (
       dateUp.error &&
       /completion_status|motoboy_report|admin_report|column/i.test(
@@ -810,6 +925,7 @@ export async function saveData(data: AppData): Promise<void> {
   const legacyRows = WEEKDAYS.map((d) => {
     const r = byWeekday[d.id] || emptyRoute(d.id);
     return {
+      company_id: cid,
       day: d.id,
       start_address: r.startAddress,
       start_lat: r.startLat,
@@ -821,16 +937,27 @@ export async function saveData(data: AppData): Promise<void> {
       optimized_at: r.optimizedAt,
     };
   });
-  let legacyUp = await sb.from("day_routes").upsert(legacyRows);
+  let legacyUp = await sb
+    .from("day_routes")
+    .upsert(legacyRows, { onConflict: "company_id,day" });
   if (legacyUp.error && /return_to_start/i.test(legacyUp.error.message)) {
     legacyUp = await sb.from("day_routes").upsert(
       legacyRows.map(({ return_to_start: _, ...rest }) => rest),
+      { onConflict: "company_id,day" },
     );
   }
-  if (legacyUp.error) throw new Error(legacyUp.error.message);
+  if (legacyUp.error) {
+    if (
+      tenantColumnMissing(legacyUp.error.message) &&
+      /company_id/i.test(legacyUp.error.message)
+    ) {
+      throw new Error(`Não foi possível salvar rotas.${TENANT_HINT}`);
+    }
+    throw new Error(legacyUp.error.message);
+  }
 
   const settingsPayload = {
-    id: 1,
+    company_id: cid,
     price_per_km: synced.pricePerKm,
     preset_start_address: synced.presetStartAddress,
     preset_start_lat: synced.presetStartLat,
@@ -838,13 +965,17 @@ export async function saveData(data: AppData): Promise<void> {
     retiradas_draft: synced.retiradasDraft || "",
     default_motoboy_id: synced.defaultMotoboyId || null,
   };
-  let settingsUp = await sb.from("app_settings").upsert(settingsPayload);
+  let settingsUp = await sb
+    .from("app_settings")
+    .upsert(settingsPayload, { onConflict: "company_id" });
   if (settingsUp.error && /default_motoboy_id/i.test(settingsUp.error.message)) {
     console.warn(
       "Rode supabase/migration_default_motoboy.sql para persistir o motoboy padrão.",
     );
     const { default_motoboy_id: _dm, ...withoutDefault } = settingsPayload;
-    settingsUp = await sb.from("app_settings").upsert(withoutDefault);
+    settingsUp = await sb
+      .from("app_settings")
+      .upsert(withoutDefault, { onConflict: "company_id" });
   }
   if (settingsUp.error && /retiradas_draft/i.test(settingsUp.error.message)) {
     console.warn(
@@ -852,15 +983,26 @@ export async function saveData(data: AppData): Promise<void> {
     );
     const { retiradas_draft: _rd, default_motoboy_id: _dm2, ...withoutDraft } =
       settingsPayload;
-    settingsUp = await sb.from("app_settings").upsert(withoutDraft);
+    settingsUp = await sb
+      .from("app_settings")
+      .upsert(withoutDraft, { onConflict: "company_id" });
   }
   if (settingsUp.error && /preset_start/i.test(settingsUp.error.message)) {
-    settingsUp = await sb.from("app_settings").upsert({
-      id: 1,
-      price_per_km: synced.pricePerKm,
-    });
+    settingsUp = await sb.from("app_settings").upsert(
+      {
+        company_id: cid,
+        price_per_km: synced.pricePerKm,
+      },
+      { onConflict: "company_id" },
+    );
   }
   if (
+    settingsUp.error &&
+    tenantColumnMissing(settingsUp.error.message) &&
+    /company_id/i.test(settingsUp.error.message)
+  ) {
+    console.warn(`app_settings: rode a migration de tenant.${TENANT_HINT}`);
+  } else if (
     settingsUp.error &&
     !/does not exist|relation/i.test(settingsUp.error.message)
   ) {
@@ -870,6 +1012,7 @@ export async function saveData(data: AppData): Promise<void> {
   if (synced.finance.length) {
     const rows = synced.finance.map((f) => ({
       id: f.id,
+      company_id: cid,
       motoboy_id: f.motoboyId,
       amount: f.amount,
       route_dates: f.routeDates,

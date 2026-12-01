@@ -163,9 +163,10 @@ export async function resetOneMotoboyLogin(motoboyId: string) {
 }
 
 /** @deprecated use resetOneMotoboyLogin */
-export async function resetAllMotoboyLogins() {
+export async function resetAllMotoboyLogins(companyId: string) {
   return callMotoboyAccount({
     action: "reset-all-logins",
+    companyId,
   });
 }
 

@@ -168,6 +168,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .update({ owner_user_id: userId })
       .eq("id", companyId);
 
+    // Settings vazios da empresa (endereços/motoboys começam limpos)
+    await sb.from("app_settings").upsert(
+      {
+        company_id: companyId,
+        price_per_km: 2,
+        retiradas_draft: "",
+      },
+      { onConflict: "company_id" },
+    );
+
     // Motoboys usam 1º acesso no painel Motoboys — sem códigos de convite.
     // Código opcional só para equipe admin da empresa.
     const codeSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();

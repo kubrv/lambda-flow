@@ -9,6 +9,15 @@ Pasta sincronizada com o vault Obsidian (Specs/lambda-flow).
 - Remover endereço/motoboy/lançamento ou limpar rota chama **delete explícito**.
 - Catálogo de endereços preserva todos os IDs (não colapsa por texto igual).
 
+## Multi-empresa (obrigatório)
+
+Cada empresa vê **só** seus endereços, motoboys, rotas, financeiro e settings.
+
+1. Rode no **SQL Editor**: `supabase/migration_tenant_company_data.sql`
+2. Dados já existentes são atribuídos à **Lambda** (`a0000000-0000-4000-8000-000000000001`).
+3. Novas empresas começam com catálogo vazio (+ `app_settings` seed no cadastro).
+4. RLS filtra por `profiles.company_id` do usuário logado.
+
 ## Setup Supabase — endereços
 
 Se o app mostrar `Could not find the table 'public.addresses'`, rode no **SQL Editor**:

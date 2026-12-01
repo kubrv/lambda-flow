@@ -168,7 +168,7 @@ export default function App() {
     }
     void (async () => {
       try {
-        const loaded = await loadData();
+        const loaded = await loadData(profile.companyId);
         setData(loaded);
         skipFirstSave.current = true;
       } catch (err) {
@@ -177,7 +177,7 @@ export default function App() {
         );
       }
     })();
-  }, [profile?.userId]);
+  }, [profile?.userId, profile?.companyId]);
 
   useEffect(() => {
     if (!data || !profile) return;
@@ -186,7 +186,7 @@ export default function App() {
       return;
     }
     const t = window.setTimeout(() => {
-      void saveData(data)
+      void saveData(data, profile.companyId)
         .then(() => setSaveError(null))
         .catch((err: unknown) => {
           setSaveError(

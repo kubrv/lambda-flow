@@ -415,6 +415,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .update({ owner_user_id: userId })
       .eq("id", companyId);
 
+    await sb.from("app_settings").upsert(
+      {
+        company_id: companyId,
+        price_per_km: 2,
+        retiradas_draft: "",
+      },
+      { onConflict: "company_id" },
+    );
+
     const codeSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();
     await sb.from("invite_codes").insert([
       {
