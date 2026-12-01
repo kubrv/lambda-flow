@@ -257,22 +257,31 @@ export function printDayRoutePdf(input: {
         <tr>
           <td class="num">${index + 1}</td>
           <td>
-            <div class="title">${esc(motoboyStopTitle(index, stop.label, stop.address))}</div>
-            <div class="addr">${esc(stop.address)}</div>
-            ${
-              complement
-                ? `<div class="extra"><strong>Complemento:</strong> ${esc(complement)}</div>`
-                : ""
-            }
-            <div class="extra"><strong>Horário:</strong> ${esc(hoursLabel)}</div>
-            <div class="meta">${tags}</div>
-            ${notesHtml}
-            ${navButtonsHtml(
-              googleMapsNavigateToUrl(point),
-              wazeNavigateUrl(point),
-              "Abrir no Maps",
-              "Abrir no Waze",
-            )}
+            <div class="stop-row">
+              <div class="stop-info">
+                <div class="title">${esc(motoboyStopTitle(index, stop.label, stop.address))}</div>
+                <div class="addr">${esc(stop.address)}</div>
+                ${
+                  complement
+                    ? `<div class="extra"><strong>Complemento:</strong> ${esc(complement)}</div>`
+                    : ""
+                }
+                <div class="extra"><strong>Horário:</strong> ${esc(hoursLabel)}</div>
+                <div class="meta">${tags}</div>
+                ${notesHtml}
+                ${navButtonsHtml(
+                  googleMapsNavigateToUrl(point),
+                  wazeNavigateUrl(point),
+                  "Abrir no Maps",
+                  "Abrir no Waze",
+                )}
+              </div>
+              <div class="stop-sign">
+                <div class="sign-label">Assinatura da clínica</div>
+                <div class="sign-box"></div>
+                <div class="sign-hint">Nome / carimbo</div>
+              </div>
+            </div>
           </td>
         </tr>`;
     })
@@ -514,6 +523,27 @@ export function printDayRoutePdf(input: {
     .notes {
       margin-top: 6px; padding: 6px 8px; background: #f3f7f9;
       border-left: 3px solid #0d6e7a; font-size: 10pt; white-space: pre-wrap;
+    }
+    .stop-row {
+      display: flex; gap: 12px; align-items: stretch;
+    }
+    .stop-info { flex: 1; min-width: 0; }
+    .stop-sign {
+      width: 148px; flex-shrink: 0;
+      border: 1px solid #9bb0ba; border-radius: 6px;
+      padding: 8px; background: #fafcfd;
+      display: flex; flex-direction: column;
+    }
+    .sign-label {
+      font-size: 8pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: #5a6b75; margin-bottom: 6px;
+    }
+    .sign-box {
+      flex: 1; min-height: 52px;
+      border-bottom: 1px solid #334650; margin: 4px 0 6px;
+    }
+    .sign-hint {
+      font-size: 7.5pt; color: #7a8b94; text-align: center;
     }
     .fare { margin-top: 14px; padding: 10px 12px; border: 1px solid #c9d3d9; border-radius: 6px; }
     .disclaimer { margin-top: 6px; font-size: 8.5pt; color: #5a6b75; }
