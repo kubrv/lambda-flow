@@ -1507,20 +1507,38 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .geo-banner.ok {
-  border: 1px solid rgba(10, 122, 47, 0.45);
-  background: rgba(10, 122, 47, 0.12);
-  color: #7dffb3;
+  border: 1px solid #0a7a2f;
+  background: #e7f6ec;
+  color: #0a5c24;
 }
 
 .geo-banner.bad {
-  border: 1px solid rgba(220, 80, 80, 0.45);
-  background: rgba(220, 80, 80, 0.12);
-  color: #ffb4b4;
+  border: 1px solid #b42318;
+  background: #fdecec;
+  color: #8f1d14;
+}
+
+.geo-banner.ok strong,
+.geo-banner.bad strong {
+  color: inherit;
 }
 
 .geo-banner small {
-  opacity: 0.85;
+  opacity: 0.9;
   font-size: 0.75rem;
+  color: inherit;
+}
+
+html[data-theme="dark"] .geo-banner.ok {
+  border-color: rgba(107, 207, 154, 0.45);
+  background: rgba(6, 118, 71, 0.18);
+  color: #9dffc0;
+}
+
+html[data-theme="dark"] .geo-banner.bad {
+  border-color: rgba(229, 115, 115, 0.45);
+  background: rgba(180, 35, 24, 0.18);
+  color: #ffb4b4;
 }
 
 .geo-suggest {
@@ -1567,8 +1585,13 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .geo-suggest-item.active {
-  border-color: rgba(10, 122, 47, 0.55);
-  background: rgba(10, 122, 47, 0.14);
+  border-color: #0a7a2f;
+  background: #e7f6ec;
+}
+
+html[data-theme="dark"] .geo-suggest-item.active {
+  border-color: rgba(107, 207, 154, 0.45);
+  background: rgba(6, 118, 71, 0.18);
 }
 
 .geo-suggest-label {
@@ -1614,36 +1637,75 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .btn-maps {
-  border-color: rgba(66, 133, 244, 0.45);
-  background: rgba(66, 133, 244, 0.14);
-  color: #9ec1ff;
+  border-color: #1a73e8;
+  background: #e8f0fe;
+  color: #1557b0;
 }
 
 .btn-maps:hover {
-  border-color: rgba(66, 133, 244, 0.7);
-  background: rgba(66, 133, 244, 0.22);
+  border-color: #1557b0;
+  background: #d2e3fc;
+  color: #0d47a1;
 }
 
 .btn-waze {
-  border-color: rgba(51, 201, 255, 0.45);
-  background: rgba(51, 201, 255, 0.12);
-  color: #7fe8ff;
+  border-color: #0b8db5;
+  background: #e6f7fc;
+  color: #086f90;
 }
 
 .btn-waze:hover {
-  border-color: rgba(51, 201, 255, 0.7);
-  background: rgba(51, 201, 255, 0.2);
+  border-color: #086f90;
+  background: #d0eef8;
+  color: #065a75;
 }
 
 .btn-whatsapp {
-  border-color: rgba(37, 211, 102, 0.5);
+  border-color: #128c7e;
+  background: #e7f8f1;
+  color: #0b6b5f;
+}
+
+.btn-whatsapp:hover {
+  border-color: #0b6b5f;
+  background: #d4f1e6;
+  color: #085248;
+}
+
+html[data-theme="dark"] .btn-maps {
+  border-color: rgba(66, 133, 244, 0.55);
+  background: rgba(66, 133, 244, 0.18);
+  color: #9ec1ff;
+}
+
+html[data-theme="dark"] .btn-maps:hover {
+  border-color: rgba(66, 133, 244, 0.75);
+  background: rgba(66, 133, 244, 0.28);
+  color: #c5d9ff;
+}
+
+html[data-theme="dark"] .btn-waze {
+  border-color: rgba(51, 201, 255, 0.55);
+  background: rgba(51, 201, 255, 0.16);
+  color: #7fe8ff;
+}
+
+html[data-theme="dark"] .btn-waze:hover {
+  border-color: rgba(51, 201, 255, 0.75);
+  background: rgba(51, 201, 255, 0.26);
+  color: #b6f2ff;
+}
+
+html[data-theme="dark"] .btn-whatsapp {
+  border-color: rgba(37, 211, 102, 0.55);
   background: rgba(37, 211, 102, 0.16);
   color: #9dffc0;
 }
 
-.btn-whatsapp:hover {
+html[data-theme="dark"] .btn-whatsapp:hover {
   border-color: rgba(37, 211, 102, 0.75);
   background: rgba(37, 211, 102, 0.28);
+  color: #c6ffdc;
 }
 
 .btn-whatsapp:disabled {
@@ -1652,12 +1714,22 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .btn-whatsapp-alt {
-  border-color: rgba(37, 211, 102, 0.28);
+  border-color: #128c7e;
   background: transparent;
-  color: #8fd9a8;
+  color: #0b6b5f;
 }
 
 .btn-whatsapp-alt:hover {
+  border-color: #0b6b5f;
+  background: #e7f8f1;
+}
+
+html[data-theme="dark"] .btn-whatsapp-alt {
+  border-color: rgba(37, 211, 102, 0.35);
+  color: #8fd9a8;
+}
+
+html[data-theme="dark"] .btn-whatsapp-alt:hover {
   border-color: rgba(37, 211, 102, 0.55);
   background: rgba(37, 211, 102, 0.1);
 }
@@ -3205,14 +3277,29 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .kind-badge.outcome-ok {
-  background: rgba(61, 255, 176, 0.16);
-  color: #9dffc0;
+  background: #e7f6ec;
+  color: #0a5c24;
+  border-color: #0a7a2f;
 }
 
 .kind-badge.outcome-destinatario_ausente,
 .kind-badge.outcome-consultorio_fechado {
+  background: #fdecec;
+  color: #8f1d14;
+  border-color: #b42318;
+}
+
+html[data-theme="dark"] .kind-badge.outcome-ok {
+  background: rgba(61, 255, 176, 0.16);
+  color: #9dffc0;
+  border-color: rgba(61, 255, 176, 0.35);
+}
+
+html[data-theme="dark"] .kind-badge.outcome-destinatario_ausente,
+html[data-theme="dark"] .kind-badge.outcome-consultorio_fechado {
   background: rgba(255, 107, 122, 0.14);
   color: #ff9aa5;
+  border-color: rgba(255, 107, 122, 0.35);
 }
 
 .btn-maps,
