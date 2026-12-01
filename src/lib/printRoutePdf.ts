@@ -272,12 +272,12 @@ export function printDayRoutePdf(input: {
                 ${navButtonsHtml(
                   googleMapsNavigateToUrl(point),
                   wazeNavigateUrl(point),
-                  "Abrir no Maps",
-                  "Abrir no Waze",
+                  "Maps",
+                  "Waze",
                 )}
               </div>
               <div class="stop-sign">
-                <div class="sign-label">Assinatura da clínica</div>
+                <div class="sign-label">Assinatura</div>
                 <div class="sign-box"></div>
                 <div class="sign-hint">Nome / carimbo</div>
               </div>
@@ -298,8 +298,8 @@ export function printDayRoutePdf(input: {
           ${navButtonsHtml(
             googleMapsNavigateToUrl(startPoint),
             wazeNavigateUrl(startPoint),
-            "Abrir no Maps",
-            "Abrir no Waze",
+            "Maps",
+            "Waze",
           )}
         </div>
       </article>`
@@ -307,23 +307,23 @@ export function printDayRoutePdf(input: {
 
   const body = `
   <header class="brand-head">
-    <div class="brand-mark">${LOGO_SVG}</div>
+    <div class="brand-mark">${LOGO_SVG.replace('width="40" height="40"', 'width="28" height="28"')}</div>
     <div class="brand-text">
       <div class="brand-name">Rotaz</div>
-      <h1>Relatório do dia — ${esc(dayLabel)}</h1>
-      <p class="sub">Gerado em ${esc(generatedAt)}</p>
+      <h1>Rota · ${esc(dayLabel)}</h1>
+      <p class="sub">${esc(generatedAt)}</p>
     </div>
   </header>
 
   ${
     fullRouteUrl
       ? `<div class="route-cta">
-          <a class="nav-btn maps big" href="${esc(fullRouteUrl)}" target="_blank" rel="noreferrer">
-            Abrir rota completa no Google Maps
+          <a class="nav-btn maps" href="${esc(fullRouteUrl)}" target="_blank" rel="noreferrer">
+            Rota completa · Maps
           </a>
           ${
             input.route.stops[0]
-              ? `<a class="nav-btn waze big" href="${esc(
+              ? `<a class="nav-btn waze" href="${esc(
                   wazeNavigateUrl(
                     pointFromCoords(
                       input.route.stops[0].lat,
@@ -332,17 +332,16 @@ export function printDayRoutePdf(input: {
                     ),
                   ),
                 )}" target="_blank" rel="noreferrer">
-                  Waze · 1ª parada
+                  Waze · 1ª
                 </a>`
               : ""
           }
-          <p class="cta-hint">Toque nos botões para abrir no celular/PC. No PDF salvo, os links continuam clicáveis.</p>
         </div>`
       : ""
   }
 
   <div class="boxes-banner">
-    <span>Total de caixas a serem entregues</span>
+    <span>Caixas a entregar</span>
     <strong class="boxes-qty">${boxesSum}</strong>
   </div>
 
@@ -386,8 +385,8 @@ export function printDayRoutePdf(input: {
             ? navButtonsHtml(
                 googleMapsNavigateToUrl(startPoint),
                 wazeNavigateUrl(startPoint),
-                "Abrir no Maps",
-                "Abrir no Waze",
+                "Maps",
+                "Waze",
               )
             : ""
         }
@@ -398,122 +397,108 @@ export function printDayRoutePdf(input: {
   </div>
 
   <div class="fare">
-    <strong>Valor estimado da rota:</strong> ${esc(formatMoneyBRL(fare))}
+    <strong>Valor estimado:</strong> ${esc(formatMoneyBRL(fare))}
     (${esc(formatKm(input.route.totalKm))} × ${esc(formatMoneyBRL(rate))}/km)
-    <div class="disclaimer">
-      Estimativa com base nos km calculados. O valor real no fim da corrida pode ser diferente.
-    </div>
-  </div>
-
-  ${
-    fullRouteUrl
-      ? `<div class="route-cta bottom">
-          <a class="nav-btn maps big" href="${esc(fullRouteUrl)}" target="_blank" rel="noreferrer">
-            Abrir rota completa no Google Maps
-          </a>
-        </div>`
-      : ""
-  }`;
+    <span class="disclaimer"> — estimativa; o valor real pode variar.</span>
+  </div>`;
 
   const styles = `
+    @page { size: A4; margin: 8mm; }
+    body { font-size: 9.5pt; line-height: 1.25; padding: 6px; }
     .brand-head {
-      display: flex; align-items: center; gap: 12px;
-      margin: 0 0 14px; padding-bottom: 10px;
-      border-bottom: 2px solid #0d6e7a;
+      display: flex; align-items: center; gap: 8px;
+      margin: 0 0 6px; padding-bottom: 5px;
+      border-bottom: 1.5px solid #0d6e7a;
     }
     .brand-mark { flex-shrink: 0; line-height: 0; }
-    .brand-mark svg { display: block; }
+    .brand-mark svg { display: block; width: 28px; height: 28px; }
     .brand-name {
-      font-size: 11pt; font-weight: 800; letter-spacing: 0.04em;
-      color: #0d6e7a; margin: 0 0 2px;
+      font-size: 9pt; font-weight: 800; letter-spacing: 0.03em;
+      color: #0d6e7a; margin: 0;
     }
-    h1 { font-size: 15pt; margin: 0 0 2px; line-height: 1.2; }
-    .sub { color: #4a5b66; margin: 0; font-size: 9pt; }
+    h1 { font-size: 12pt; margin: 0; line-height: 1.15; }
+    .sub { color: #4a5b66; margin: 0; font-size: 7.5pt; }
     .route-cta {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      margin: 0 0 14px; padding: 12px;
-      border: 2px solid #0d6e7a; border-radius: 8px; background: #eef9fb;
+      display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+      margin: 0 0 6px; padding: 5px 7px;
+      border: 1px solid #0d6e7a; border-radius: 5px; background: #eef9fb;
       break-inside: avoid; page-break-inside: avoid;
     }
-    .route-cta.bottom { margin-top: 14px; margin-bottom: 0; }
-    .cta-hint {
-      flex-basis: 100%; margin: 2px 0 0; font-size: 8.5pt; color: #4a5b66;
-    }
     .nav-btns {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px;
     }
     .nav-btn {
       display: inline-block; text-decoration: none; font-weight: 700;
-      font-size: 9pt; padding: 6px 10px; border-radius: 6px;
+      font-size: 7.5pt; padding: 3px 7px; border-radius: 4px;
       border: 1px solid transparent; color: #fff !important;
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
     .nav-btn.maps { background: #1a73e8; border-color: #1557b0; }
     .nav-btn.waze { background: #33c3f0; border-color: #1a9ec4; color: #062028 !important; }
-    .nav-btn.big {
-      font-size: 11pt; padding: 10px 14px; border-radius: 8px;
-    }
     .boxes-banner {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; margin: 0 0 14px; padding: 12px 14px;
-      border: 2px solid #111; border-radius: 8px; background: #f7f7f7;
+      gap: 8px; margin: 0 0 6px; padding: 5px 8px;
+      border: 1.5px solid #111; border-radius: 5px; background: #f7f7f7;
     }
     .boxes-banner span {
-      font-size: 10pt; text-transform: uppercase; letter-spacing: 0.05em;
+      font-size: 8pt; text-transform: uppercase; letter-spacing: 0.04em;
       font-weight: 700; color: #111;
     }
     .boxes-qty {
       color: #000 !important;
       font-weight: 800;
-      font-size: 16pt;
+      font-size: 12pt;
     }
-    .boxes-banner .boxes-qty { font-size: 22pt; }
+    .boxes-banner .boxes-qty { font-size: 14pt; }
     .grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;
-      margin-bottom: 14px; border: 1px solid #c9d3d9; padding: 10px 12px; border-radius: 6px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px;
+      margin-bottom: 6px; border: 1px solid #c9d3d9; padding: 5px 7px; border-radius: 4px;
+      font-size: 9pt;
     }
     .grid div strong {
-      display: block; font-size: 8.5pt; text-transform: uppercase;
-      letter-spacing: 0.04em; color: #5a6b75; font-weight: 600;
+      display: inline; font-size: 7pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #5a6b75; font-weight: 600;
+      margin-right: 0.35rem;
     }
     .pix-key {
-      margin-top: 6px; padding-top: 6px;
+      margin-top: 2px; padding-top: 2px;
       border-top: 1px dashed #c9d3d9;
-      word-break: break-all;
+      word-break: break-all; font-size: 8pt;
     }
     .draft-box {
-      margin: 0 0 12px; padding: 10px 12px; border-radius: 6px;
+      margin: 0 0 6px; padding: 5px 7px; border-radius: 4px;
       border: 1px solid #e0a84a; background: #fff8eb;
     }
     .draft-box strong {
-      display: block; font-size: 8.5pt; text-transform: uppercase;
-      letter-spacing: 0.04em; color: #9a6200; margin-bottom: 4px;
+      display: block; font-size: 7pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #9a6200; margin-bottom: 2px;
     }
     .draft-box p {
-      margin: 0; white-space: pre-wrap; color: #1a2a33; font-size: 10.5pt;
+      margin: 0; white-space: pre-wrap; color: #1a2a33; font-size: 8.5pt;
+      line-height: 1.25;
     }
     .stops-list { display: flex; flex-direction: column; gap: 0; }
     .stop-card {
-      display: flex; gap: 8px; align-items: flex-start;
-      padding: 10px 0;
+      display: flex; gap: 5px; align-items: flex-start;
+      padding: 4px 0;
       border-bottom: 1px solid #dde4e8;
       break-inside: avoid;
       page-break-inside: avoid;
       -webkit-column-break-inside: avoid;
     }
     .stop-card .num {
-      width: 28px; flex-shrink: 0;
-      font-weight: 700; color: #0d6e7a; padding-top: 1px;
+      width: 18px; flex-shrink: 0;
+      font-weight: 700; color: #0d6e7a; padding-top: 1px; font-size: 9pt;
     }
     .stop-body { flex: 1; min-width: 0; }
-    .title { font-weight: 700; }
-    .addr { color: #334650; margin-top: 2px; }
-    .extra { margin-top: 4px; font-size: 10pt; color: #1a2a33; }
-    .meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .title { font-weight: 700; font-size: 9.5pt; line-height: 1.2; }
+    .addr { color: #334650; margin-top: 1px; font-size: 8.5pt; line-height: 1.25; }
+    .extra { margin-top: 1px; font-size: 8pt; color: #1a2a33; line-height: 1.25; }
+    .meta { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
     .tag {
-      display: inline-block; border-radius: 4px;
-      padding: 2px 7px; font-size: 8.5pt; text-transform: uppercase;
-      letter-spacing: 0.03em; font-weight: 700;
+      display: inline-block; border-radius: 3px;
+      padding: 0 5px; font-size: 7pt; text-transform: uppercase;
+      letter-spacing: 0.02em; font-weight: 700; line-height: 1.5;
     }
     .tag.entrega {
       color: #0a7a2f;
@@ -529,40 +514,42 @@ export function printDayRoutePdf(input: {
       color: #0d6e7a;
       border: 1px solid #9bb0ba;
     }
-    .meta .boxes-qty { font-size: 11pt; }
+    .meta .boxes-qty { font-size: 9pt; }
     .notes {
-      margin-top: 6px; padding: 6px 8px; background: #f3f7f9;
-      border-left: 3px solid #0d6e7a; font-size: 10pt; white-space: pre-wrap;
+      margin-top: 2px; padding: 2px 5px; background: #f3f7f9;
+      border-left: 2px solid #0d6e7a; font-size: 8pt; white-space: pre-wrap;
+      line-height: 1.25;
     }
     .stop-row {
-      display: flex; gap: 12px; align-items: stretch;
+      display: flex; gap: 6px; align-items: stretch;
     }
     .stop-info { flex: 1; min-width: 0; }
     .stop-sign {
-      width: 148px; flex-shrink: 0;
-      border: 1px solid #9bb0ba; border-radius: 6px;
-      padding: 8px; background: #fafcfd;
+      width: 108px; flex-shrink: 0;
+      border: 1px solid #9bb0ba; border-radius: 4px;
+      padding: 4px; background: #fafcfd;
       display: flex; flex-direction: column;
       break-inside: avoid;
       page-break-inside: avoid;
     }
     .sign-label {
-      font-size: 8pt; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.04em; color: #5a6b75; margin-bottom: 6px;
+      font-size: 6.5pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #5a6b75; margin-bottom: 2px;
     }
     .sign-box {
-      flex: 1; min-height: 52px;
-      border-bottom: 1px solid #334650; margin: 4px 0 6px;
+      flex: 1; min-height: 28px;
+      border-bottom: 1px solid #334650; margin: 2px 0 3px;
     }
     .sign-hint {
-      font-size: 7.5pt; color: #7a8b94; text-align: center;
+      font-size: 6pt; color: #7a8b94; text-align: center;
     }
     .fare {
-      margin-top: 14px; padding: 10px 12px;
-      border: 1px solid #c9d3d9; border-radius: 6px;
+      margin-top: 6px; padding: 5px 7px;
+      border: 1px solid #c9d3d9; border-radius: 4px;
+      font-size: 9pt;
       break-inside: avoid; page-break-inside: avoid;
     }
-    .disclaimer { margin-top: 6px; font-size: 8.5pt; color: #5a6b75; }
+    .disclaimer { font-size: 7.5pt; color: #5a6b75; }
   `;
 
   printHtmlDocument(fileName, body, styles, {
