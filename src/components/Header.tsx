@@ -38,46 +38,66 @@ export function Header({
         />
       </div>
 
-      <div className="admin-pill">
-        {showMasterLink ? (
-          view === "master" ? (
-            <button type="button" onClick={onOpenAdmin}>
-              painel empresa
-            </button>
-          ) : (
-            <button type="button" onClick={onOpenMaster}>
-              painel master
-            </button>
-          )
-        ) : null}
-        {showProfileLink ? (
-          view === "profile" ? (
-            <button type="button" onClick={onOpenPublic}>
-              Visualizar rotas como motoboy
-            </button>
-          ) : (
-            <button type="button" onClick={onOpenProfile}>
-              perfil
-            </button>
-          )
-        ) : null}
+      <nav className="header-actions" aria-label="Navegação da conta">
         {showAdminLink ? (
-          view === "admin" ? (
-            <button type="button" onClick={onOpenPublic}>
-              Visualizar rotas como motoboy
+          <>
+            <button
+              type="button"
+              className={view === "public" ? "is-active" : undefined}
+              onClick={onOpenPublic}
+            >
+              Rotas
             </button>
-          ) : view !== "master" ? (
-            <button type="button" onClick={onOpenAdmin}>
-              painel admin
+            <button
+              type="button"
+              className={view === "admin" ? "is-active" : undefined}
+              onClick={onOpenAdmin}
+            >
+              Admin
             </button>
-          ) : null
+          </>
         ) : null}
-        {onSignOut ? (
-          <button type="button" onClick={onSignOut} aria-label="Sair">
-            sair
+
+        {showProfileLink ? (
+          <>
+            <button
+              type="button"
+              className={view === "public" ? "is-active" : undefined}
+              onClick={onOpenPublic}
+            >
+              Rotas
+            </button>
+            <button
+              type="button"
+              className={view === "profile" ? "is-active" : undefined}
+              onClick={onOpenProfile}
+            >
+              Perfil
+            </button>
+          </>
+        ) : null}
+
+        {showMasterLink ? (
+          <button
+            type="button"
+            className={view === "master" ? "is-active" : undefined}
+            onClick={onOpenMaster}
+          >
+            Master
           </button>
         ) : null}
-      </div>
+
+        {onSignOut ? (
+          <button
+            type="button"
+            className="header-logout"
+            onClick={onSignOut}
+            aria-label="Sair"
+          >
+            Sair
+          </button>
+        ) : null}
+      </nav>
     </header>
   );
 }

@@ -71,7 +71,7 @@ export function AdminShell({
           </p>
         </div>
         <button type="button" className="btn" onClick={onBackToRoutes}>
-          Visualizar rotas como motoboy
+          Ver rotas
         </button>
       </div>
 

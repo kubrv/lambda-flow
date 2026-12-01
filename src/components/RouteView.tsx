@@ -639,7 +639,7 @@ export function RouteView({
               </a>
             ) : null}
             <button type="button" className="btn" onClick={handlePrintPdf}>
-              PDF com botões Maps/Waze
+              Gerar PDF
             </button>
             <button
               type="button"

@@ -254,9 +254,9 @@ export function printDayRoutePdf(input: {
       ].join("");
 
       return `
-        <tr>
-          <td class="num">${index + 1}</td>
-          <td>
+        <article class="stop-card">
+          <div class="num">${index + 1}</div>
+          <div class="stop-body">
             <div class="stop-row">
               <div class="stop-info">
                 <div class="title">${esc(motoboyStopTitle(index, stop.label, stop.address))}</div>
@@ -282,16 +282,16 @@ export function printDayRoutePdf(input: {
                 <div class="sign-hint">Nome / carimbo</div>
               </div>
             </div>
-          </td>
-        </tr>`;
+          </div>
+        </article>`;
     })
     .join("");
 
-  const returnRow = input.route.returnToStart
+  const returnCard = input.route.returnToStart
     ? `
-      <tr>
-        <td class="num">R</td>
-        <td>
+      <article class="stop-card">
+        <div class="num">R</div>
+        <div class="stop-body">
           <div class="title">Retorno ao ponto de partida</div>
           <div class="addr">${esc(input.route.startAddress || "—")}</div>
           <div class="meta"><span class="tag retorno">Retorno</span></div>
@@ -301,8 +301,8 @@ export function printDayRoutePdf(input: {
             "Abrir no Maps",
             "Abrir no Waze",
           )}
-        </td>
-      </tr>`
+        </div>
+      </article>`
     : "";
 
   const body = `
@@ -375,29 +375,27 @@ export function printDayRoutePdf(input: {
     )}</div>
   </div>
 
-  <table>
-    <tbody>
-      <tr>
-        <td class="num">P</td>
-        <td>
-          <div class="title">Ponto de partida</div>
-          <div class="addr">${esc(input.route.startAddress || "—")}</div>
-          ${
-            input.route.startAddress.trim()
-              ? navButtonsHtml(
-                  googleMapsNavigateToUrl(startPoint),
-                  wazeNavigateUrl(startPoint),
-                  "Abrir no Maps",
-                  "Abrir no Waze",
-                )
-              : ""
-          }
-        </td>
-      </tr>
-      ${stopsHtml}
-      ${returnRow}
-    </tbody>
-  </table>
+  <div class="stops-list">
+    <article class="stop-card">
+      <div class="num">P</div>
+      <div class="stop-body">
+        <div class="title">Ponto de partida</div>
+        <div class="addr">${esc(input.route.startAddress || "—")}</div>
+        ${
+          input.route.startAddress.trim()
+            ? navButtonsHtml(
+                googleMapsNavigateToUrl(startPoint),
+                wazeNavigateUrl(startPoint),
+                "Abrir no Maps",
+                "Abrir no Waze",
+              )
+            : ""
+        }
+      </div>
+    </article>
+    ${stopsHtml}
+    ${returnCard}
+  </div>
 
   <div class="fare">
     <strong>Valor estimado da rota:</strong> ${esc(formatMoneyBRL(fare))}
@@ -435,6 +433,7 @@ export function printDayRoutePdf(input: {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
       margin: 0 0 14px; padding: 12px;
       border: 2px solid #0d6e7a; border-radius: 8px; background: #eef9fb;
+      break-inside: avoid; page-break-inside: avoid;
     }
     .route-cta.bottom { margin-top: 14px; margin-bottom: 0; }
     .cta-hint {
@@ -493,9 +492,20 @@ export function printDayRoutePdf(input: {
     .draft-box p {
       margin: 0; white-space: pre-wrap; color: #1a2a33; font-size: 10.5pt;
     }
-    table { width: 100%; border-collapse: collapse; }
-    td { vertical-align: top; padding: 8px 0; border-bottom: 1px solid #dde4e8; }
-    td.num { width: 28px; font-weight: 700; color: #0d6e7a; padding-right: 8px; }
+    .stops-list { display: flex; flex-direction: column; gap: 0; }
+    .stop-card {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid #dde4e8;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      -webkit-column-break-inside: avoid;
+    }
+    .stop-card .num {
+      width: 28px; flex-shrink: 0;
+      font-weight: 700; color: #0d6e7a; padding-top: 1px;
+    }
+    .stop-body { flex: 1; min-width: 0; }
     .title { font-weight: 700; }
     .addr { color: #334650; margin-top: 2px; }
     .extra { margin-top: 4px; font-size: 10pt; color: #1a2a33; }
@@ -533,6 +543,8 @@ export function printDayRoutePdf(input: {
       border: 1px solid #9bb0ba; border-radius: 6px;
       padding: 8px; background: #fafcfd;
       display: flex; flex-direction: column;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .sign-label {
       font-size: 8pt; font-weight: 700; text-transform: uppercase;
@@ -545,7 +557,11 @@ export function printDayRoutePdf(input: {
     .sign-hint {
       font-size: 7.5pt; color: #7a8b94; text-align: center;
     }
-    .fare { margin-top: 14px; padding: 10px 12px; border: 1px solid #c9d3d9; border-radius: 6px; }
+    .fare {
+      margin-top: 14px; padding: 10px 12px;
+      border: 1px solid #c9d3d9; border-radius: 6px;
+      break-inside: avoid; page-break-inside: avoid;
+    }
     .disclaimer { margin-top: 6px; font-size: 8.5pt; color: #5a6b75; }
   `;
 

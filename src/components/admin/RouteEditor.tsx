@@ -17,8 +17,13 @@ import {
   resolveMotoboyPricePerKm,
   resolvePresetStart,
 } from "../../lib/labels";
+import {
+  googleMapsDirectionsUrl,
+  pointFromCoords,
+} from "../../lib/mapsLinks";
 import { optimizeRouteApi } from "../../lib/optimizeApi";
 import { normalizeAddress, parsePlaceLine } from "../../lib/parseAddress";
+import { buildDayRouteText, printDayRoutePdf } from "../../lib/printRoutePdf";
 import { deleteDateRoute, upsertSavedAddress } from "../../lib/storage";
 import type {
   AppData,
@@ -40,6 +45,7 @@ import {
   stopKindsToFlags,
   totalBoxes,
 } from "../../lib/types";
+import { GoogleMapsIcon } from "../NavBrandIcons";
 import { RouteCompletionPanel } from "../RouteCompletionPanel";
 import { AddressLookupField } from "./AddressLookupField";
 
@@ -131,6 +137,8 @@ export function RouteEditor({
   const [formEpoch, setFormEpoch] = useState(0);
   const [liveKm, setLiveKm] = useState(0);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [routeText, setRouteText] = useState("");
+  const [textCopied, setTextCopied] = useState(false);
 
   // Recarrega ao trocar a data ou após limpar (formEpoch).
   useEffect(() => {
@@ -682,6 +690,82 @@ export function RouteEditor({
     }
   }
 
+  const hasSavedRoute =
+    Boolean(saved.startAddress.trim()) || saved.stops.length > 0;
+  const exportRate = resolveMotoboyPricePerKm(
+    data.motoboys.find((m) => m.id === saved.motoboyId),
+    data.pricePerKm || DEFAULT_PRICE_PER_KM,
+  );
+  const startPoint = pointFromCoords(
+    saved.startLat,
+    saved.startLng,
+    saved.startAddress,
+  );
+  const stopPoints = saved.stops.map((s) =>
+    pointFromCoords(s.lat, s.lng, s.address),
+  );
+  const googleUrl =
+    saved.startAddress.trim() && saved.stops.length > 0
+      ? googleMapsDirectionsUrl(startPoint, stopPoints, {
+          returnToStart: saved.returnToStart,
+        })
+      : null;
+
+  function handlePrintPdf() {
+    try {
+      printDayRoutePdf({
+        date,
+        route: saved,
+        motoboys: data.motoboys,
+        pricePerKm: exportRate,
+        retiradasDraft: data.retiradasDraft || "",
+      });
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : "Não foi possível gerar o PDF.",
+      );
+    }
+  }
+
+  function handleGenerateRouteText() {
+    const text = buildDayRouteText({
+      date,
+      route: saved,
+      motoboys: data.motoboys,
+      pricePerKm: exportRate,
+      retiradasDraft: data.retiradasDraft || "",
+    });
+    setRouteText(text);
+    setTextCopied(false);
+    void navigator.clipboard.writeText(text).then(
+      () => setTextCopied(true),
+      () => {
+        /* mostra o texto para copiar manualmente */
+      },
+    );
+  }
+
+  async function handleCopyRouteText() {
+    const text =
+      routeText ||
+      buildDayRouteText({
+        date,
+        route: saved,
+        motoboys: data.motoboys,
+        pricePerKm: exportRate,
+        retiradasDraft: data.retiradasDraft || "",
+      });
+    if (!routeText) setRouteText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+      setTextCopied(true);
+    } catch {
+      window.alert(
+        "Não foi possível copiar. Selecione o texto e copie manualmente.",
+      );
+    }
+  }
+
   return (
     <section className="panel">
       <h2>Editar rota · {dayLabel}</h2>
@@ -1156,6 +1240,69 @@ export function RouteEditor({
             }`}
           >
             {status.text}
+          </div>
+        ) : null}
+
+        {hasSavedRoute ? (
+          <div className="route-export-panel">
+            <p className="hint" style={{ marginBottom: "0.45rem" }}>
+              Compartilhar a rota salva deste dia (PDF, texto ou Maps):
+            </p>
+            <div className="route-nav-bar bottom">
+              {googleUrl ? (
+                <a
+                  className="btn primary route-nav-main"
+                  href={googleUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <GoogleMapsIcon size={18} />
+                  Abrir rota no Google Maps
+                </a>
+              ) : null}
+              <button type="button" className="btn" onClick={handlePrintPdf}>
+                Gerar PDF
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={handleGenerateRouteText}
+              >
+                Copiar em texto
+              </button>
+            </div>
+            {routeText ? (
+              <div
+                className="period-box report-text-box"
+                style={{ marginTop: "0.85rem" }}
+              >
+                <div className="row-actions" style={{ marginBottom: "0.5rem" }}>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => void handleCopyRouteText()}
+                  >
+                    {textCopied ? "Copiado!" : "Copiar texto"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => {
+                      setRouteText("");
+                      setTextCopied(false);
+                    }}
+                  >
+                    Fechar
+                  </button>
+                </div>
+                <textarea
+                  className="report-text-area"
+                  rows={12}
+                  readOnly
+                  value={routeText}
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

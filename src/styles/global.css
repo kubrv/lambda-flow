@@ -204,35 +204,57 @@ a {
   font-size: 0.85rem;
 }
 
-.admin-pill {
+.header-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid rgba(56, 232, 255, 0.35);
-  background: rgba(56, 232, 255, 0.08);
-  color: var(--cyan);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: min(100%, 28rem);
 }
 
-.admin-pill button {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
+.header-actions button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(7, 16, 24, 0.55);
+  color: var(--text);
   cursor: pointer;
-  padding: 0;
-  margin-left: 0.2rem;
-  text-transform: none;
+  padding: 0.42rem 0.78rem;
+  border-radius: 10px;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
   letter-spacing: 0.01em;
-  font-weight: 600;
-  font-size: 0.78rem;
-  max-width: 14rem;
-  text-align: right;
   line-height: 1.2;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.header-actions button:hover {
+  border-color: rgba(56, 232, 255, 0.45);
+  background: rgba(56, 232, 255, 0.1);
+  color: var(--cyan);
+}
+
+.header-actions button.is-active {
+  border-color: rgba(56, 232, 255, 0.55);
+  background: rgba(56, 232, 255, 0.16);
+  color: var(--cyan);
+  box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.18);
+}
+
+.header-actions .header-logout {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+  background: rgba(248, 113, 113, 0.08);
+}
+
+.header-actions .header-logout:hover {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.16);
+  color: #fee2e2;
 }
 
 .day-tabs {
@@ -1518,6 +1540,12 @@ a {
   );
 }
 
+.route-export-panel {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
 .route-nav-bar.bottom {
   margin-top: 1rem;
   margin-bottom: 0;
@@ -1811,16 +1839,21 @@ a {
   }
 }
 
-.admin-pill {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
 @media (max-width: 860px) {
   .meta-grid,
   .split {
     grid-template-columns: 1fr;
+  }
+
+  .site-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-actions {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
   }
 
   .admin-shell-head {

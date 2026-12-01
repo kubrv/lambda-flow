@@ -347,8 +347,8 @@ export default function App() {
             ? view === "master"
               ? "Painel Master"
               : view === "admin"
-                ? "painel administrador"
-                : "visão motoboy"
+                ? "Painel da empresa"
+                : "Rotas do dia"
             : `${profile.fullName || "Motoboy"} · rotas`
         }
         showAdminLink={isCompany}
