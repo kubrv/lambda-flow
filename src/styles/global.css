@@ -1,28 +1,28 @@
 /* Design tokens — light default, dark via data-theme */
 :root,
 html[data-theme="light"] {
-  --bg: #f5f6f8;
+  --bg: #e9edf2;
   --surface: #ffffff;
-  --surface-2: #eef1f4;
-  --surface-3: #e4e8ed;
-  --text: #18212b;
-  --muted: #5a6876;
-  --accent: #1b5f8a;
-  --accent-2: #154c6e;
-  --accent-soft: rgba(27, 95, 138, 0.1);
-  --accent-soft-2: rgba(27, 95, 138, 0.16);
-  --border: rgba(24, 33, 43, 0.12);
-  --border-strong: rgba(24, 33, 43, 0.2);
+  --surface-2: #f3f5f8;
+  --surface-3: #dde3ea;
+  --text: #141c26;
+  --muted: #4a5968;
+  --accent: #1a567c;
+  --accent-2: #144462;
+  --accent-soft: rgba(26, 86, 124, 0.12);
+  --accent-soft-2: rgba(26, 86, 124, 0.18);
+  --border: rgba(20, 28, 38, 0.16);
+  --border-strong: rgba(20, 28, 38, 0.28);
   --danger: #b42318;
   --danger-soft: rgba(180, 35, 24, 0.1);
   --ok: #067647;
   --ok-soft: rgba(6, 118, 71, 0.1);
   --on-accent: #ffffff;
-  --shadow: 0 1px 2px rgba(24, 33, 43, 0.05), 0 8px 24px rgba(24, 33, 43, 0.06);
-  --shadow-lg: 0 12px 32px rgba(24, 33, 43, 0.1);
-  --header-bg: rgba(245, 246, 248, 0.92);
-  --past-bg: #e7ebf0;
-  --past-text: #7a8794;
+  --shadow: 0 1px 2px rgba(20, 28, 38, 0.06), 0 6px 18px rgba(20, 28, 38, 0.08);
+  --shadow-lg: 0 10px 28px rgba(20, 28, 38, 0.14);
+  --header-bg: rgba(255, 255, 255, 0.94);
+  --past-bg: #d8dee6;
+  --past-text: #6a7785;
   --radius: 8px;
   --radius-lg: 12px;
   --font-ui: "Source Sans 3", "Segoe UI", sans-serif;
@@ -419,8 +419,9 @@ a {
 }
 
 .panel {
-  border: 1px solid var(--panel-border);
-  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -2055,12 +2056,14 @@ html[data-theme="dark"] .retiradas-draft-field > span {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.65rem 0;
+  margin: 0 calc(50% - 50vw);
+  padding: 0.75rem max(1rem, calc(50vw - 560px));
   position: sticky;
   top: 0;
   z-index: 20;
   background: var(--header-bg);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -2190,7 +2193,7 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 /* Mock UI — “screenshots” do sistema */
 .mock-ui {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 1rem 1.05rem 1.1rem;
   box-shadow: var(--shadow-lg);
