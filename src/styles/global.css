@@ -2092,7 +2092,7 @@ html[data-theme="dark"] .retiradas-draft-field > span {
   align-content: center;
   gap: 0.85rem;
   padding: 1.5rem 0 2.5rem;
-  overflow: hidden;
+  overflow: visible;
   animation: landingFade 700ms ease both;
 }
 
@@ -2164,12 +2164,13 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 }
 
 .landing-hero-stage .mock-ui {
-  transform: rotate(-2deg);
-  transition: transform 280ms ease;
+  transform: none;
+  transition: transform 280ms ease, box-shadow 280ms ease;
 }
 
 .landing-hero-stage:hover .mock-ui {
-  transform: rotate(0deg) translateY(-4px);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
 }
 
 .landing-section {
