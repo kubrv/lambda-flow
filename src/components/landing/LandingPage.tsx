@@ -1,6 +1,11 @@
 import { useState, type CSSProperties } from "react";
 import { PLAN_PRICE_BRL } from "../../lib/auth";
 import { formatMoneyBRL } from "../../lib/labels";
+import {
+  getStoredTheme,
+  toggleTheme,
+  type ThemeMode,
+} from "../../lib/theme";
 import { BrandLogo } from "../BrandLogo";
 import { SiteFooter } from "../SiteFooter";
 import { WhatsAppFloat } from "../WhatsAppFloat";
@@ -210,12 +215,23 @@ function ShowcaseVisual({ id }: { id: ShowcaseId }) {
 
 export function LandingPage({ onLogin, onCreateCompany }: Props) {
   const [active, setActive] = useState<ShowcaseId>("rota");
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
 
   return (
     <div className="landing">
       <header className="landing-top">
         <BrandLogo height={44} />
         <div className="landing-top-actions">
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setTheme((t) => toggleTheme(t))}
+            aria-label={
+              theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"
+            }
+          >
+            {theme === "light" ? "Tema escuro" : "Tema claro"}
+          </button>
           {onCreateCompany ? (
             <button type="button" className="btn" onClick={onCreateCompany}>
               Obter um plano para minha empresa

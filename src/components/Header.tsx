@@ -1,4 +1,10 @@
+import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
+import {
+  getStoredTheme,
+  toggleTheme,
+  type ThemeMode,
+} from "../lib/theme";
 
 type Props = {
   title?: string;
@@ -28,6 +34,8 @@ export function Header({
   showMasterLink,
   view = "public",
 }: Props) {
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+
   return (
     <header className="site-header">
       <div className="logo-hit" aria-label="Rotaz">
@@ -86,6 +94,18 @@ export function Header({
             Master
           </button>
         ) : null}
+
+        <button
+          type="button"
+          className="header-theme"
+          onClick={() => setTheme((t) => toggleTheme(t))}
+          aria-label={
+            theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"
+          }
+          title={theme === "light" ? "Tema escuro" : "Tema claro"}
+        >
+          {theme === "light" ? "Escuro" : "Claro"}
+        </button>
 
         {onSignOut ? (
           <button

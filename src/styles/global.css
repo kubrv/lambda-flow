@@ -1,18 +1,43 @@
-:root {
-  --ink: #031018;
-  --ink-2: #061822;
-  --ink-3: #0a2430;
-  --cyan: #38e8ff;
-  --cyan-2: #00c2d8;
-  --text: #e8fbff;
-  --muted: #7fb4c2;
-  --danger: #ff6b7a;
-  --ok: #3dffb0;
-  --line: rgba(56, 232, 255, 0.14);
-  --glow: rgba(56, 232, 255, 0.28);
-  --radius: 18px;
-  --font-ui: "Manrope", "Segoe UI", sans-serif;
-  --font-display: "Orbitron", "Manrope", sans-serif;
+/* Tema claro (padrão) — visual sóbrio */
+:root,
+html[data-theme="light"] {
+  --ink: #f4f5f7;
+  --ink-2: #ffffff;
+  --ink-3: #e8eaee;
+  --cyan: #1f5f8b;
+  --cyan-2: #174a6c;
+  --text: #1c2430;
+  --muted: #5c6b7a;
+  --danger: #b42318;
+  --ok: #067647;
+  --line: rgba(28, 36, 48, 0.12);
+  --glow: transparent;
+  --radius: 8px;
+  --font-ui: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Source Sans 3", "Segoe UI", sans-serif;
+  --panel-bg: #ffffff;
+  --panel-border: rgba(28, 36, 48, 0.1);
+  --body-bg: #f4f5f7;
+}
+
+html[data-theme="dark"] {
+  --ink: #121820;
+  --ink-2: #182028;
+  --ink-3: #222c36;
+  --cyan: #4aa3c8;
+  --cyan-2: #3a8aab;
+  --text: #e8eef2;
+  --muted: #8fa3b0;
+  --danger: #e57373;
+  --ok: #6bcf9a;
+  --line: rgba(255, 255, 255, 0.1);
+  --glow: transparent;
+  --radius: 8px;
+  --font-ui: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-display: "Source Sans 3", "Segoe UI", sans-serif;
+  --panel-bg: #182028;
+  --panel-border: rgba(255, 255, 255, 0.1);
+  --body-bg: #121820;
 }
 
 *,
@@ -31,11 +56,7 @@ body {
   margin: 0;
   font-family: var(--font-ui);
   color: var(--text);
-  background:
-    radial-gradient(900px 480px at 12% -10%, rgba(56, 232, 255, 0.16), transparent 55%),
-    radial-gradient(700px 420px at 90% 8%, rgba(0, 194, 216, 0.12), transparent 50%),
-    linear-gradient(180deg, #031018 0%, #04141c 45%, #031018 100%);
-  background-attachment: fixed;
+  background: var(--body-bg);
 }
 
 button,
@@ -95,8 +116,8 @@ a {
 .brand-mark {
   display: block;
   flex-shrink: 0;
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px rgba(56, 232, 255, 0.25), 0 0 28px var(--glow);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .brand-wordmark {
@@ -116,10 +137,10 @@ a {
 }
 
 .brand-wordmark-text strong {
-  font-family: Orbitron, Manrope, system-ui, sans-serif;
-  font-weight: 800;
-  font-size: clamp(0.95rem, 2.6vw, 1.35rem);
-  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.6vw, 1.25rem);
+  letter-spacing: 0.02em;
   color: var(--text);
   white-space: nowrap;
 }
@@ -152,7 +173,6 @@ a {
 
 .landing-hero-badge {
   margin-bottom: 0.35rem;
-  filter: drop-shadow(0 0 18px rgba(56, 232, 255, 0.35));
   animation: landingRise 800ms ease both;
 }
 
@@ -233,28 +253,31 @@ a {
 }
 
 .header-actions button:hover {
-  border-color: rgba(56, 232, 255, 0.45);
-  background: rgba(56, 232, 255, 0.1);
+  border-color: var(--cyan);
+  background: var(--ink-3);
   color: var(--cyan);
 }
 
 .header-actions button.is-active {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.16);
+  border-color: var(--cyan);
+  background: var(--ink-3);
   color: var(--cyan);
-  box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.18);
+}
+
+.header-actions .header-theme {
+  color: var(--muted);
 }
 
 .header-actions .header-logout {
-  border-color: rgba(248, 113, 113, 0.35);
-  color: #fecaca;
-  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(180, 35, 24, 0.35);
+  color: var(--danger);
+  background: transparent;
 }
 
 .header-actions .header-logout:hover {
-  border-color: rgba(248, 113, 113, 0.55);
-  background: rgba(248, 113, 113, 0.16);
-  color: #fee2e2;
+  border-color: var(--danger);
+  background: rgba(180, 35, 24, 0.08);
+  color: var(--danger);
 }
 
 .day-tabs {
@@ -269,33 +292,33 @@ a {
 .day-tab {
   flex: 0 0 auto;
   border: 1px solid var(--line);
-  background: rgba(6, 24, 34, 0.7);
+  background: var(--ink-2);
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 0.55rem 0.95rem;
   cursor: pointer;
   transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
 }
 
 .day-tab:hover {
-  border-color: rgba(56, 232, 255, 0.35);
+  border-color: var(--cyan);
   color: var(--text);
 }
 
 .day-tab.active {
-  color: var(--ink);
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
-  border-color: transparent;
+  color: #fff;
+  background: var(--cyan);
+  border-color: var(--cyan);
   font-weight: 700;
 }
 
 .panel {
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(10, 36, 48, 0.72), rgba(3, 16, 24, 0.85));
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
   border-radius: var(--radius);
   padding: 1.25rem;
   margin-bottom: 1rem;
-  backdrop-filter: blur(8px);
+  
 }
 
 .panel h2,
@@ -393,9 +416,9 @@ a {
 .btn {
   appearance: none;
   border: 1px solid var(--line);
-  background: rgba(6, 24, 34, 0.9);
+  background: var(--ink-2);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 0.55rem 0.9rem;
   cursor: pointer;
   text-decoration: none;
@@ -404,11 +427,11 @@ a {
   justify-content: center;
   gap: 0.35rem;
   font-weight: 600;
-  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+  transition: border-color 120ms ease, background 120ms ease;
 }
 
 .btn:hover {
-  border-color: rgba(56, 232, 255, 0.4);
+  border-color: var(--cyan);
 }
 
 .btn:active {
@@ -416,9 +439,9 @@ a {
 }
 
 .btn.primary {
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
-  color: var(--ink);
-  border-color: transparent;
+  background: var(--cyan);
+  color: #fff;
+  border-color: var(--cyan);
 }
 
 .btn.ghost {
@@ -457,9 +480,9 @@ a {
 .field select,
 .field textarea {
   width: 100%;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.75);
+  background: var(--ink-2);
   color: var(--text);
   padding: 0.7rem 0.85rem;
   outline: none;
@@ -468,8 +491,8 @@ a {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: rgba(56, 232, 255, 0.55);
-  box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.12);
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 20%, transparent);
 }
 
 .field textarea {
@@ -747,7 +770,7 @@ a {
   line-height: 1.45;
   border-radius: 12px;
   border: 1px solid rgba(56, 232, 255, 0.28);
-  background: #031018;
+  background: var(--ink-2);
   color: #e8fbff;
   padding: 0.7rem 0.85rem;
   outline: none;
@@ -974,7 +997,7 @@ a {
   width: 5.5rem;
   border-radius: 10px;
   border: 1px solid rgba(56, 232, 255, 0.28);
-  background: #031018;
+  background: var(--ink-2);
   color: #e8fbff;
   font-weight: 700;
   padding: 0.45rem 0.55rem;
@@ -1237,26 +1260,22 @@ a {
   gap: 0.65rem 1rem;
   margin-bottom: 0.85rem;
   padding: 0.65rem 0.9rem;
-  border-radius: 12px;
-  border: 1px solid rgba(56, 232, 255, 0.4);
-  background: linear-gradient(
-    105deg,
-    rgba(56, 232, 255, 0.14),
-    rgba(3, 16, 24, 0.55)
-  );
+  border-radius: var(--radius);
+  border: 1px solid var(--panel-border);
+  background: var(--ink-3);
 }
 
 .admin-mode-badge {
   display: inline-flex;
   align-items: center;
   padding: 0.28rem 0.65rem;
-  border-radius: 999px;
+  border-radius: 4px;
   font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #031018;
-  background: #38e8ff;
+  color: #fff;
+  background: var(--cyan);
 }
 
 .admin-mode-company {
@@ -1926,7 +1945,7 @@ a {
     rgba(3, 16, 24, 0.96) 40%,
     rgba(3, 16, 24, 0.7) 100%
   );
-  backdrop-filter: blur(8px);
+  
 }
 
 .landing-brand {
@@ -2017,7 +2036,7 @@ a {
   inset: -18% -12%;
   background: radial-gradient(
     circle at 50% 40%,
-    rgba(56, 232, 255, 0.28),
+    color-mix(in srgb, var(--cyan) 18%, transparent),
     transparent 68%
   );
   filter: blur(6px);

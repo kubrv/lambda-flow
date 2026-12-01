@@ -35,7 +35,7 @@ const TABS: { id: AdminTab; label: string }[] = [
   { id: "rotas", label: "Rotas do mês" },
   { id: "enderecos", label: "Endereços" },
   { id: "motoboys", label: "Motoboys" },
-  { id: "valores", label: "Partida" },
+  { id: "valores", label: "Padrões" },
   { id: "financeiro", label: "Financeiro" },
   { id: "plano", label: "Meu plano" },
 ];

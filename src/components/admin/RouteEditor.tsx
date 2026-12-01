@@ -155,7 +155,9 @@ export function RouteEditor({
       setStartLat(route.startLat);
       setStartLng(route.startLng);
     }
-    setMotoboyId(route.motoboyId ?? "");
+    setMotoboyId(
+      route.motoboyId || data.defaultMotoboyId || "",
+    );
     // Novas rotas: retorno ligado por padrão; rotas já salvas respeitam o valor gravado.
     setReturnToStart(
       route.stops.length > 0 || route.optimizedAt

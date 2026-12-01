@@ -80,6 +80,7 @@ type SettingsRow = {
   preset_start_lat?: number | null;
   preset_start_lng?: number | null;
   retiradas_draft?: string | null;
+  default_motoboy_id?: string | null;
 };
 
 type FinanceRow = {
@@ -191,6 +192,7 @@ function blankData(): AppData {
     presetStartAddress: FALLBACK_START_ADDRESS,
     presetStartLat: null,
     presetStartLng: null,
+    defaultMotoboyId: null,
     pricePerKm: DEFAULT_PRICE_PER_KM,
     finance: [],
     coordCache: {},
@@ -417,6 +419,9 @@ export async function loadData(): Promise<AppData> {
     }
     if (row.retiradas_draft != null) {
       data.retiradasDraft = String(row.retiradas_draft || "");
+    }
+    if (row.default_motoboy_id != null) {
+      data.defaultMotoboyId = String(row.default_motoboy_id || "") || null;
     }
   }
 
@@ -831,13 +836,22 @@ export async function saveData(data: AppData): Promise<void> {
     preset_start_lat: synced.presetStartLat,
     preset_start_lng: synced.presetStartLng,
     retiradas_draft: synced.retiradasDraft || "",
+    default_motoboy_id: synced.defaultMotoboyId || null,
   };
   let settingsUp = await sb.from("app_settings").upsert(settingsPayload);
+  if (settingsUp.error && /default_motoboy_id/i.test(settingsUp.error.message)) {
+    console.warn(
+      "Rode supabase/migration_default_motoboy.sql para persistir o motoboy padrão.",
+    );
+    const { default_motoboy_id: _dm, ...withoutDefault } = settingsPayload;
+    settingsUp = await sb.from("app_settings").upsert(withoutDefault);
+  }
   if (settingsUp.error && /retiradas_draft/i.test(settingsUp.error.message)) {
     console.warn(
       "Rode supabase/migration_retiradas_draft.sql para persistir o rascunho geral.",
     );
-    const { retiradas_draft: _rd, ...withoutDraft } = settingsPayload;
+    const { retiradas_draft: _rd, default_motoboy_id: _dm2, ...withoutDraft } =
+      settingsPayload;
     settingsUp = await sb.from("app_settings").upsert(withoutDraft);
   }
   if (settingsUp.error && /preset_start/i.test(settingsUp.error.message)) {

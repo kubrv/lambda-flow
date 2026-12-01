@@ -205,6 +205,8 @@ export type AppData = {
   presetStartAddress: string;
   presetStartLat: number | null;
   presetStartLng: number | null;
+  /** Motoboy pré-selecionado em rotas novas / sem motoboy. */
+  defaultMotoboyId?: string | null;
   pricePerKm: number;
   finance: FinanceEntry[];
   coordCache: Record<string, { lat: number; lng: number }>;

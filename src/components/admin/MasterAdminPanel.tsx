@@ -74,6 +74,17 @@ export function MasterAdminPanel({ companyId }: Props) {
   const [newLabel, setNewLabel] = useState("");
   const [newMax, setNewMax] = useState("10");
   const [newPct, setNewPct] = useState("100");
+  const [acctCompany, setAcctCompany] = useState("");
+  const [acctOwner, setAcctOwner] = useState("");
+  const [acctEmail, setAcctEmail] = useState("");
+  const [acctPhone, setAcctPhone] = useState("");
+  const [acctAddress, setAcctAddress] = useState("");
+  const [acctPassword, setAcctPassword] = useState("");
+  const [acctDays, setAcctDays] = useState("30");
+  const [acctPrice, setAcctPrice] = useState("40");
+  const [extendDaysById, setExtendDaysById] = useState<Record<string, string>>(
+    {},
+  );
 
   const loadCompanies = useCallback(async () => {
     const json = await masterFetch("list-companies");
@@ -172,6 +183,63 @@ export function MasterAdminPanel({ companyId }: Props) {
     }
   }
 
+  async function createCompanyAccount() {
+    setErr("");
+    setMsg("");
+    setBusy(true);
+    try {
+      const json = await masterFetch("create-company", {
+        companyName: acctCompany,
+        ownerName: acctOwner,
+        email: acctEmail,
+        phone: acctPhone,
+        address: acctAddress,
+        password: acctPassword,
+        planDays: Number(acctDays) || 30,
+        planPrice: Number(acctPrice) || 40,
+        planStatus: "active",
+      });
+      setAcctCompany("");
+      setAcctOwner("");
+      setAcctEmail("");
+      setAcctPhone("");
+      setAcctAddress("");
+      setAcctPassword("");
+      setAcctDays("30");
+      setMsg(
+        `Conta criada: ${String(json.email || acctEmail)} · plano ${String(
+          json.planDays || acctDays,
+        )} dia(s)${
+          json.inviteCode ? ` · convite equipe ${String(json.inviteCode)}` : ""
+        }.`,
+      );
+      await loadCompanies();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Falha ao criar conta.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function extendCompanyPlan(companyId: string) {
+    setErr("");
+    setMsg("");
+    const days = Number(extendDaysById[companyId] || "30") || 30;
+    try {
+      const json = await masterFetch("extend-plan", { companyId, days });
+      setMsg(
+        `Plano estendido em ${days} dia(s). Válido até ${
+          json.planPaidUntil
+            ? new Date(String(json.planPaidUntil)).toLocaleDateString("pt-BR")
+            : "—"
+        }.`,
+      );
+      await loadCompanies();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Falha ao estender plano.");
+    }
+  }
+
   return (
     <div className="admin-shell master-shell">
       <div className="admin-mode-banner master-banner" role="status">
@@ -214,65 +282,186 @@ export function MasterAdminPanel({ companyId }: Props) {
       {msg ? <div className="status ok">{msg}</div> : null}
 
       {tab === "empresas" ? (
-        <section className="panel">
-          <h2>Empresas no site</h2>
-          <div className="access-log-filters">
-            {(
-              [
-                ["all", "Todas"],
-                ["active", "Ativas"],
-                ["inactive30", "Inativas · 30 dias"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`btn ${filter === id ? "primary" : "ghost"}`}
-                onClick={() => setFilter(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="motoboy-list">
-            {filtered.map((c) => (
-              <div className="motoboy-item finance-item" key={c.id}>
-                <div style={{ flex: 1 }}>
-                  <strong>
-                    {c.name}
-                    {c.isLambda ? " · Lambda" : ""}
-                  </strong>
-                  <div className="hint">
-                    <span
-                      className={`finance-chip ${c.active ? "paid" : "open"}`}
-                    >
-                      {c.active ? "Ativa" : c.planStatus}
-                    </span>
-                    {c.inactive30 && !c.active ? " · inativa 30d" : ""}
-                    {c.email ? ` · ${c.email}` : ""}
-                    {c.phone ? ` · WhatsApp ${c.phone}` : ""}
-                  </div>
-                  <div className="hint">
-                    Plano {formatMoney(c.planPrice)}/mês
-                    {c.planMethod ? ` · ${c.planMethod}` : ""}
-                    {c.daysLeft > 0
-                      ? ` · ${c.daysLeft} dia(s) restantes`
-                      : c.active
-                        ? ""
-                        : " · sem plano ativo"}
-                    {` · cliente há ${c.clientDays} dia(s)`}
-                  </div>
-                  {c.address ? (
-                    <div className="hint">Endereço: {c.address}</div>
-                  ) : null}
-                </div>
+        <>
+          <section className="panel">
+            <h2>Criar conta de acesso</h2>
+            <p className="lede">
+              Cria empresa + login do administrador com plano ativo pelo período
+              escolhido.
+            </p>
+            <div className="form-grid">
+              <div className="field">
+                <label>Nome da empresa</label>
+                <input
+                  value={acctCompany}
+                  onChange={(e) => setAcctCompany(e.target.value)}
+                  placeholder="Clínica Exemplo"
+                />
               </div>
-            ))}
-            {!filtered.length ? (
-              <div className="empty">Nenhuma empresa neste filtro.</div>
-            ) : null}
-          </div>
-        </section>
+              <div className="field">
+                <label>Responsável</label>
+                <input
+                  value={acctOwner}
+                  onChange={(e) => setAcctOwner(e.target.value)}
+                  placeholder="Nome completo"
+                />
+              </div>
+              <div className="field">
+                <label>E-mail de login</label>
+                <input
+                  type="email"
+                  value={acctEmail}
+                  onChange={(e) => setAcctEmail(e.target.value)}
+                  placeholder="admin@empresa.com"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="field">
+                <label>Senha inicial</label>
+                <input
+                  type="text"
+                  value={acctPassword}
+                  onChange={(e) => setAcctPassword(e.target.value)}
+                  placeholder="mín. 6 caracteres"
+                  autoComplete="new-password"
+                />
+              </div>
+              <div className="field">
+                <label>WhatsApp / telefone</label>
+                <input
+                  value={acctPhone}
+                  onChange={(e) => setAcctPhone(e.target.value)}
+                  placeholder="11 9…"
+                />
+              </div>
+              <div className="field">
+                <label>Endereço (opcional)</label>
+                <input
+                  value={acctAddress}
+                  onChange={(e) => setAcctAddress(e.target.value)}
+                  placeholder="Cidade / rua"
+                />
+              </div>
+              <div className="field">
+                <label>Dias de plano</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  value={acctDays}
+                  onChange={(e) => setAcctDays(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label>Preço mensal (R$)</label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={acctPrice}
+                  onChange={(e) => setAcctPrice(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy}
+                onClick={() => void createCompanyAccount()}
+              >
+                Criar conta com plano
+              </button>
+            </div>
+          </section>
+
+          <section className="panel">
+            <h2>Empresas no site</h2>
+            <div className="access-log-filters">
+              {(
+                [
+                  ["all", "Todas"],
+                  ["active", "Ativas"],
+                  ["inactive30", "Inativas · 30 dias"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`btn ${filter === id ? "primary" : "ghost"}`}
+                  onClick={() => setFilter(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="motoboy-list">
+              {filtered.map((c) => (
+                <div className="motoboy-item finance-item" key={c.id}>
+                  <div style={{ flex: 1 }}>
+                    <strong>
+                      {c.name}
+                      {c.isLambda ? " · Lambda" : ""}
+                    </strong>
+                    <div className="hint">
+                      <span
+                        className={`finance-chip ${c.active ? "paid" : "open"}`}
+                      >
+                        {c.active ? "Ativa" : c.planStatus}
+                      </span>
+                      {c.inactive30 && !c.active ? " · inativa 30d" : ""}
+                      {c.email ? ` · ${c.email}` : ""}
+                      {c.ownerName ? ` · ${c.ownerName}` : ""}
+                      {c.phone ? ` · WhatsApp ${c.phone}` : ""}
+                    </div>
+                    <div className="hint">
+                      Plano {formatMoney(c.planPrice)}/mês
+                      {c.planMethod ? ` · ${c.planMethod}` : ""}
+                      {c.daysLeft > 0
+                        ? ` · ${c.daysLeft} dia(s) restantes`
+                        : c.active
+                          ? ""
+                          : " · sem plano ativo"}
+                      {` · cliente há ${c.clientDays} dia(s)`}
+                    </div>
+                    {c.address ? (
+                      <div className="hint">Endereço: {c.address}</div>
+                    ) : null}
+                    {!c.isLambda ? (
+                      <div
+                        className="row-actions"
+                        style={{ marginTop: "0.55rem" }}
+                      >
+                        <label className="field" style={{ margin: 0, flex: "0 0 6rem" }}>
+                          <span className="hint">+ dias</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={extendDaysById[c.id] ?? "30"}
+                            onChange={(e) =>
+                              setExtendDaysById((prev) => ({
+                                ...prev,
+                                [c.id]: e.target.value,
+                              }))
+                            }
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="btn"
+                          onClick={() => void extendCompanyPlan(c.id)}
+                        >
+                          Estender plano
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+              {!filtered.length ? (
+                <div className="empty">Nenhuma empresa neste filtro.</div>
+              ) : null}
+            </div>
+          </section>
+        </>
       ) : null}
 
       {tab === "cupons" ? (

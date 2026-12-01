@@ -298,5 +298,189 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, maintenance });
   }
 
+  if (act === "create-company") {
+    const companyName = String(body.companyName || "").trim();
+    const ownerName = String(body.ownerName || "").trim();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
+    const phone = String(body.phone || "").trim();
+    const address = String(body.address || "").trim();
+    const password = String(body.password || "");
+    const planDays = Math.max(1, Math.min(3650, Number(body.planDays) || 30));
+    const planPrice = Math.max(0, Number(body.planPrice) || 40);
+    const planStatus =
+      String(body.planStatus || "active") === "pending" ? "pending" : "active";
+
+    if (!companyName || !ownerName || !email || password.length < 6) {
+      return res.status(400).json({
+        ok: false,
+        error: "Preencha empresa, responsável, e-mail e senha (mín. 6).",
+      });
+    }
+
+    function slugify(name: string) {
+      return name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 48);
+    }
+
+    const baseSlug = slugify(companyName) || "empresa";
+    const slug = `${baseSlug}-${Math.random().toString(36).slice(2, 7)}`;
+    const planPaidUntil =
+      planStatus === "active"
+        ? new Date(Date.now() + planDays * 24 * 60 * 60 * 1000).toISOString()
+        : null;
+
+    let companyId: string | undefined;
+    const insertFull = await sb
+      .from("companies")
+      .insert({
+        name: companyName,
+        slug,
+        plan_price: planPrice,
+        plan_status: planStatus,
+        plan_paid_until: planPaidUntil,
+        plan_method: "master",
+        phone: phone || null,
+        address: address || null,
+      })
+      .select("id")
+      .single();
+
+    if (insertFull.error) {
+      if (/phone|address|plan_method|column/i.test(insertFull.error.message)) {
+        const retry = await sb
+          .from("companies")
+          .insert({
+            name: companyName,
+            slug,
+            plan_price: planPrice,
+            plan_status: planStatus,
+            plan_paid_until: planPaidUntil,
+          })
+          .select("id")
+          .single();
+        if (retry.error) {
+          return res.status(500).json({ ok: false, error: retry.error.message });
+        }
+        companyId = retry.data.id;
+      } else {
+        return res
+          .status(500)
+          .json({ ok: false, error: insertFull.error.message });
+      }
+    } else {
+      companyId = insertFull.data.id;
+    }
+
+    if (!companyId) {
+      return res.status(500).json({ ok: false, error: "Empresa não criada." });
+    }
+
+    const created = await sb.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: ownerName,
+        role: "company",
+        company_id: companyId,
+        phone,
+      },
+    });
+    if (created.error) {
+      await sb.from("companies").delete().eq("id", companyId);
+      return res.status(400).json({ ok: false, error: created.error.message });
+    }
+    const userId = created.data.user?.id;
+    if (!userId) {
+      await sb.from("companies").delete().eq("id", companyId);
+      return res.status(500).json({ ok: false, error: "Usuário não criado." });
+    }
+
+    await sb.from("profiles").upsert({
+      user_id: userId,
+      role: "company",
+      company_id: companyId,
+      full_name: ownerName,
+      email,
+    });
+    await sb
+      .from("companies")
+      .update({ owner_user_id: userId })
+      .eq("id", companyId);
+
+    const codeSuffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+    await sb.from("invite_codes").insert([
+      {
+        company_id: companyId,
+        code: `ADM-${codeSuffix}`,
+        role: "company",
+        label: "Equipe",
+        max_uses: 20,
+        active: true,
+      },
+    ]);
+
+    if (planStatus === "active") {
+      await sb.from("payments").insert({
+        company_id: companyId,
+        amount: 0,
+        method: "master",
+        status: "paid",
+        provider: "master",
+        paid_at: new Date().toISOString(),
+        raw: { source: "master", planDays },
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      companyId,
+      email,
+      planStatus,
+      planPaidUntil,
+      planDays,
+      inviteCode: `ADM-${codeSuffix}`,
+    });
+  }
+
+  if (act === "extend-plan") {
+    const companyId = String(body.companyId || "").trim();
+    const days = Math.max(1, Math.min(3650, Number(body.days) || 30));
+    if (!companyId) {
+      return res.status(400).json({ ok: false, error: "Informe a empresa." });
+    }
+    const { data: cur, error: curErr } = await sb
+      .from("companies")
+      .select("id,plan_paid_until,plan_status")
+      .eq("id", companyId)
+      .maybeSingle();
+    if (curErr || !cur) {
+      return res.status(404).json({ ok: false, error: "Empresa não encontrada." });
+    }
+    const now = Date.now();
+    const base = cur.plan_paid_until
+      ? Math.max(now, new Date(cur.plan_paid_until).getTime())
+      : now;
+    const planPaidUntil = new Date(
+      base + days * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    const { error } = await sb
+      .from("companies")
+      .update({
+        plan_status: "active",
+        plan_paid_until: planPaidUntil,
+      })
+      .eq("id", companyId);
+    if (error) return res.status(500).json({ ok: false, error: error.message });
+    return res.status(200).json({ ok: true, planPaidUntil, days });
+  }
+
   return res.status(400).json({ ok: false, error: `Ação desconhecida: ${act}` });
 }

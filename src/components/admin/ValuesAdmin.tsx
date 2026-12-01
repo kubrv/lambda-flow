@@ -46,13 +46,24 @@ export function ValuesAdmin({ data, onChange }: Props) {
     setMsg("Partida padrão salva com ponto no mapa.");
   }
 
+  function saveDefaultMotoboy(id: string) {
+    onChange({
+      ...data,
+      defaultMotoboyId: id || null,
+    });
+    setMsg(
+      id
+        ? "Motoboy padrão salvo — virá pré-selecionado nas rotas."
+        : "Motoboy padrão removido.",
+    );
+  }
+
   return (
     <section className="panel">
-      <h2>Partida padrão</h2>
+      <h2>Partida e motoboy padrão</h2>
       <p className="lede">
-        Endereço de partida usado em novas rotas. Busque como no cadastro de
-        endereços (rua/número ou link do Maps) e confirme o ponto. O valor por
-        km fica no perfil de cada motoboy.
+        Endereço de partida e motoboy usados em novas rotas. O valor por km fica
+        no perfil de cada motoboy.
       </p>
 
       <div className="form-grid">
@@ -79,6 +90,27 @@ export function ValuesAdmin({ data, onChange }: Props) {
             Salvar partida
           </button>
         </div>
+
+        <div className="field">
+          <label htmlFor="default-motoboy">Motoboy padrão</label>
+          <select
+            id="default-motoboy"
+            value={data.defaultMotoboyId || ""}
+            onChange={(e) => saveDefaultMotoboy(e.target.value)}
+          >
+            <option value="">Nenhum (escolher a cada rota)</option>
+            {data.motoboys.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+                {m.company ? ` · ${m.company}` : ""}
+              </option>
+            ))}
+          </select>
+          <p className="hint" style={{ marginTop: "0.35rem" }}>
+            Em dias sem motoboy atribuído, este nome já vem marcado no editor.
+          </p>
+        </div>
+
         {err ? <div className="status err">{err}</div> : null}
         {msg ? <div className="status ok">{msg}</div> : null}
       </div>
