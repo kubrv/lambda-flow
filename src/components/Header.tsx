@@ -1,89 +1,68 @@
-import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
-import {
-  getStoredTheme,
-  toggleTheme,
-  type ThemeMode,
-} from "../lib/theme";
+import { ThemeToggle } from "./ThemeToggle";
+
+type AppView = "home" | "account" | "master";
 
 type Props = {
-  title?: string;
   subtitle?: string;
   companyName?: string | null;
   onSignOut?: () => void;
-  onOpenAdmin?: () => void;
-  onOpenPublic?: () => void;
-  onOpenProfile?: () => void;
-  showAdminLink?: boolean;
-  showProfileLink?: boolean;
-  showMasterLink?: boolean;
+  onOpenHome?: () => void;
+  onOpenAccount?: () => void;
   onOpenMaster?: () => void;
-  view?: "public" | "admin" | "profile" | "master";
+  showMasterLink?: boolean;
+  showHomeLink?: boolean;
+  view?: AppView;
+  role?: "company" | "motoboy";
 };
 
 export function Header({
   subtitle = "Rotas · Waze & Maps",
   companyName,
   onSignOut,
-  onOpenAdmin,
-  onOpenPublic,
-  onOpenProfile,
+  onOpenHome,
+  onOpenAccount,
   onOpenMaster,
-  showAdminLink,
-  showProfileLink,
   showMasterLink,
-  view = "public",
+  showHomeLink = true,
+  view = "home",
+  role = "company",
 }: Props) {
-  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  const homeLabel = role === "company" ? "Painel" : "Rotas";
 
   return (
     <header className="site-header">
-      <div className="logo-hit" aria-label="Rotaz">
+      <button
+        type="button"
+        className="logo-hit"
+        aria-label="Rotaz"
+        onClick={onOpenHome}
+      >
         <BrandLogo
           height={40}
           companyName={companyName || undefined}
           tagline={subtitle || undefined}
         />
-      </div>
+      </button>
 
       <nav className="header-actions" aria-label="Navegação da conta">
-        {showAdminLink ? (
-          <>
-            <button
-              type="button"
-              className={view === "public" ? "is-active" : undefined}
-              onClick={onOpenPublic}
-            >
-              Rotas
-            </button>
-            <button
-              type="button"
-              className={view === "admin" ? "is-active" : undefined}
-              onClick={onOpenAdmin}
-            >
-              Admin
-            </button>
-          </>
+        {showHomeLink ? (
+          <button
+            type="button"
+            className={view === "home" ? "is-active" : undefined}
+            onClick={onOpenHome}
+          >
+            {homeLabel}
+          </button>
         ) : null}
 
-        {showProfileLink ? (
-          <>
-            <button
-              type="button"
-              className={view === "public" ? "is-active" : undefined}
-              onClick={onOpenPublic}
-            >
-              Rotas
-            </button>
-            <button
-              type="button"
-              className={view === "profile" ? "is-active" : undefined}
-              onClick={onOpenProfile}
-            >
-              Perfil
-            </button>
-          </>
-        ) : null}
+        <button
+          type="button"
+          className={view === "account" ? "is-active" : undefined}
+          onClick={onOpenAccount}
+        >
+          Minha conta
+        </button>
 
         {showMasterLink ? (
           <button
@@ -95,17 +74,7 @@ export function Header({
           </button>
         ) : null}
 
-        <button
-          type="button"
-          className="header-theme"
-          onClick={() => setTheme((t) => toggleTheme(t))}
-          aria-label={
-            theme === "light" ? "Ativar tema escuro" : "Ativar tema claro"
-          }
-          title={theme === "light" ? "Tema escuro" : "Tema claro"}
-        >
-          {theme === "light" ? "Escuro" : "Claro"}
-        </button>
+        <ThemeToggle />
 
         {onSignOut ? (
           <button

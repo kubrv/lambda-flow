@@ -27,17 +27,16 @@ type Props = {
   onChange: (next: AppData) => void;
   onSelectDate: (date: string) => void;
   onMonthChange: (year: number, monthIndex: number) => void;
-  onBackToRoutes: () => void;
   onRefreshCompany: () => void;
 };
 
 const TABS: { id: AdminTab; label: string }[] = [
-  { id: "rotas", label: "Rotas do mês" },
+  { id: "rotas", label: "Rotas" },
   { id: "enderecos", label: "Endereços" },
   { id: "motoboys", label: "Motoboys" },
   { id: "valores", label: "Padrões" },
   { id: "financeiro", label: "Financeiro" },
-  { id: "plano", label: "Meu plano" },
+  { id: "plano", label: "Plano" },
 ];
 
 export function AdminShell({
@@ -51,31 +50,20 @@ export function AdminShell({
   onChange,
   onSelectDate,
   onMonthChange,
-  onBackToRoutes,
   onRefreshCompany,
 }: Props) {
   return (
     <div className="admin-shell">
-      <div className="admin-mode-banner" role="status">
-        <span className="admin-mode-badge">Modo administrador</span>
-        <span className="admin-mode-company">
-          Empresa: <strong>{company?.name || "—"}</strong>
-        </span>
-      </div>
       <div className="admin-shell-head">
         <div>
-          <h1>Painel da empresa · {company?.name || "Empresa"}</h1>
+          <h1>{company?.name || "Empresa"}</h1>
           <p className="lede" style={{ margin: 0 }}>
-            Você está no painel administrador — cadastre endereços, rotas,
-            motoboys e financeiro desta empresa.
+            Rotas, endereços, motoboys e financeiro no mesmo painel.
           </p>
         </div>
-        <button type="button" className="btn" onClick={onBackToRoutes}>
-          Ver rotas
-        </button>
       </div>
 
-      <nav className="admin-tabs" aria-label="Seções do admin">
+      <nav className="admin-tabs" aria-label="Seções do painel">
         {TABS.map((t) => (
           <button
             key={t.id}

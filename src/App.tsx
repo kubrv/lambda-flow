@@ -7,7 +7,7 @@ import { BillingScreen } from "./components/billing/BillingScreen";
 import { Header } from "./components/Header";
 import { LandingPage } from "./components/landing/LandingPage";
 import { MonthCalendar } from "./components/MonthCalendar";
-import { MotoboyPrefsPanel } from "./components/MotoboyPrefsPanel";
+import { MyAccountPanel } from "./components/MyAccountPanel";
 import { RouteView } from "./components/RouteView";
 import { WhatsAppFloat } from "./components/WhatsAppFloat";
 import { SiteFooter } from "./components/SiteFooter";
@@ -49,9 +49,7 @@ export default function App() {
   const [date, setDate] = useState(today);
   const [year, setYear] = useState(todayDate.getFullYear());
   const [monthIndex, setMonthIndex] = useState(todayDate.getMonth());
-  const [view, setView] = useState<"public" | "admin" | "profile" | "master">(
-    "public",
-  );
+  const [view, setView] = useState<"home" | "account" | "master">("home");
   const [adminTab, setAdminTab] = useState<AdminTab>("rotas");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -113,7 +111,7 @@ export default function App() {
         const c = await fetchCompany(p.companyId);
         setCompany(c);
         if (p.role === "company") {
-          setView("admin");
+          setView("home");
           if (accessLogged.current !== p.userId) {
             accessLogged.current = p.userId;
             void logCompanyAccess({
@@ -204,7 +202,7 @@ export default function App() {
     setProfile(null);
     setCompany(null);
     setData(null);
-    setView("public");
+    setView("home");
     setGate("landing");
   }
 
@@ -320,6 +318,10 @@ export default function App() {
       <div className="app-shell">
         <Header
           subtitle={`${company.name} · plano pendente`}
+          role="company"
+          showHomeLink={false}
+          view="account"
+          onOpenAccount={() => undefined}
           onSignOut={() => void handleSignOut()}
         />
         <BillingScreen
@@ -343,21 +345,19 @@ export default function App() {
       <Header
         companyName={company?.name || null}
         subtitle={
-          isCompany
-            ? view === "master"
-              ? "Painel Master"
-              : view === "admin"
+          view === "master"
+            ? "Painel Master"
+            : view === "account"
+              ? "Minha conta"
+              : isCompany
                 ? "Painel da empresa"
-                : "Rotas do dia"
-            : `${profile.fullName || "Motoboy"} · rotas`
+                : `${profile.fullName || "Motoboy"} · rotas`
         }
-        showAdminLink={isCompany}
-        showProfileLink={!isCompany}
+        role={isCompany ? "company" : "motoboy"}
         showMasterLink={isLambdaMaster}
         view={view}
-        onOpenAdmin={() => setView("admin")}
-        onOpenPublic={() => setView("public")}
-        onOpenProfile={() => setView("profile")}
+        onOpenHome={() => setView("home")}
+        onOpenAccount={() => setView("account")}
         onOpenMaster={() => setView("master")}
         onSignOut={() => void handleSignOut()}
       />
@@ -368,9 +368,25 @@ export default function App() {
         </div>
       ) : null}
 
-      {isCompany && view === "master" && company ? (
+      {view === "master" && isLambdaMaster && company ? (
         <MasterAdminPanel companyId={company.id} />
-      ) : isCompany && view === "admin" ? (
+      ) : view === "account" ? (
+        <MyAccountPanel
+          profile={profile}
+          company={company}
+          data={data}
+          onChangeData={setData}
+          onRefreshCompany={() => void refreshAuth()}
+          onOpenBilling={
+            isCompany
+              ? () => {
+                  setAdminTab("plano");
+                  setView("home");
+                }
+              : undefined
+          }
+        />
+      ) : isCompany ? (
         <AdminShell
           data={data}
           date={date}
@@ -382,34 +398,10 @@ export default function App() {
           onChange={setData}
           onSelectDate={selectDate}
           onMonthChange={changeMonth}
-          onBackToRoutes={() => setView("public")}
           onRefreshCompany={() => void refreshAuth()}
-        />
-      ) : !isCompany && view === "profile" ? (
-        <MotoboyPrefsPanel
-          data={data}
-          motoboyId={profile.motoboyId}
-          onChange={setData}
         />
       ) : (
         <>
-          {isCompany ? (
-            <label className="notes-field retiradas-draft-field retiradas-draft-above-cal">
-              <span>Rascunho de retiradas</span>
-              <textarea
-                className="notes-input"
-                rows={3}
-                value={data.retiradasDraft || ""}
-                onChange={(e) => {
-                  setData({
-                    ...data,
-                    retiradasDraft: e.target.value,
-                  });
-                }}
-                placeholder="Anote aqui o que ainda falta retirar (clínicas, OS, caixas…). Rascunho geral da empresa — não é por dia."
-              />
-            </label>
-          ) : null}
           <MonthCalendar
             year={year}
             monthIndex={monthIndex}
@@ -424,7 +416,7 @@ export default function App() {
             motoboys={data.motoboys}
             addresses={data.addresses}
             pricePerKm={data.pricePerKm}
-            role={isCompany ? "company" : "motoboy"}
+            role="motoboy"
             actorName={profile.fullName || profile.email || ""}
             viewerMotoboyId={profile.motoboyId}
             retiradasDraft={data.retiradasDraft || ""}

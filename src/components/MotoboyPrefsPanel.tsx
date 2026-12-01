@@ -12,9 +12,16 @@ type Props = {
   data: AppData;
   motoboyId: string | null;
   onChange: (next: AppData) => void;
+  /** Quando embutido em Minha Conta (senha fica só no painel da conta). */
+  hidePassword?: boolean;
 };
 
-export function MotoboyPrefsPanel({ data, motoboyId, onChange }: Props) {
+export function MotoboyPrefsPanel({
+  data,
+  motoboyId,
+  onChange,
+  hidePassword = false,
+}: Props) {
   const moto = data.motoboys.find((m) => m.id === motoboyId) || null;
   const [payDay, setPayDay] = useState<PayDayPreference>(
     moto?.payDayPreference || "end_of_route",
@@ -95,18 +102,10 @@ export function MotoboyPrefsPanel({ data, motoboyId, onChange }: Props) {
 
   return (
     <>
-      <section className="panel" style={{ marginTop: "0" }}>
-        <h2>Meu perfil</h2>
-        <p className="lede">
-          Preferências de pagamento e senha. Volte às rotas pelo menu{" "}
-          <strong>Visualizar rotas como motoboy</strong>.
-        </p>
-      </section>
-
-      <section className="panel" style={{ marginTop: "1rem" }}>
+      <section className="panel">
         <h2>Preferências de pagamento</h2>
         <p className="lede">
-          Escolha quando e como prefere receber. Padrão: no fim da rota · PIX.
+          Quando e como você prefere receber. Padrão: no fim da rota · PIX.
         </p>
         <div className="form-grid">
           <div className="field">
@@ -155,57 +154,59 @@ export function MotoboyPrefsPanel({ data, motoboyId, onChange }: Props) {
         </div>
       </section>
 
-      <section className="panel" style={{ marginTop: "1rem" }}>
-        <h2>Alterar minha senha</h2>
-        <p className="lede">
-          Informe a senha atual e a nova. A empresa não consegue ver sua senha.
-        </p>
-        <div className="form-grid">
-          <div className="field">
-            <label htmlFor="boy-cur-pwd">Senha atual</label>
-            <input
-              id="boy-cur-pwd"
-              type="password"
-              value={currentPwd}
-              onChange={(e) => setCurrentPwd(e.target.value)}
-              autoComplete="current-password"
-            />
+      {!hidePassword ? (
+        <section className="panel" style={{ marginTop: "1rem" }}>
+          <h2>Alterar minha senha</h2>
+          <p className="lede">
+            Informe a senha atual e a nova. A empresa não consegue ver sua senha.
+          </p>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="boy-cur-pwd">Senha atual</label>
+              <input
+                id="boy-cur-pwd"
+                type="password"
+                value={currentPwd}
+                onChange={(e) => setCurrentPwd(e.target.value)}
+                autoComplete="current-password"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="boy-new-pwd">Nova senha</label>
+              <input
+                id="boy-new-pwd"
+                type="password"
+                value={newPwd}
+                onChange={(e) => setNewPwd(e.target.value)}
+                autoComplete="new-password"
+                placeholder="Mínimo 6 caracteres"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="boy-confirm-pwd">Confirmar nova senha</label>
+              <input
+                id="boy-confirm-pwd"
+                type="password"
+                value={confirmPwd}
+                onChange={(e) => setConfirmPwd(e.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
+            <div className="row-actions">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={pwdBusy}
+                onClick={() => void savePassword()}
+              >
+                {pwdBusy ? "Salvando…" : "Alterar senha"}
+              </button>
+            </div>
+            {pwdErr ? <div className="status err">{pwdErr}</div> : null}
+            {pwdMsg ? <div className="status ok">{pwdMsg}</div> : null}
           </div>
-          <div className="field">
-            <label htmlFor="boy-new-pwd">Nova senha</label>
-            <input
-              id="boy-new-pwd"
-              type="password"
-              value={newPwd}
-              onChange={(e) => setNewPwd(e.target.value)}
-              autoComplete="new-password"
-              placeholder="Mínimo 6 caracteres"
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="boy-confirm-pwd">Confirmar nova senha</label>
-            <input
-              id="boy-confirm-pwd"
-              type="password"
-              value={confirmPwd}
-              onChange={(e) => setConfirmPwd(e.target.value)}
-              autoComplete="new-password"
-            />
-          </div>
-          <div className="row-actions">
-            <button
-              type="button"
-              className="btn primary"
-              disabled={pwdBusy}
-              onClick={() => void savePassword()}
-            >
-              {pwdBusy ? "Salvando…" : "Alterar senha"}
-            </button>
-          </div>
-          {pwdErr ? <div className="status err">{pwdErr}</div> : null}
-          {pwdMsg ? <div className="status ok">{pwdMsg}</div> : null}
-        </div>
-      </section>
+        </section>
+      ) : null}
     </>
   );
 }
