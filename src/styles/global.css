@@ -1,43 +1,82 @@
-/* Tema claro (padrão) — visual sóbrio */
+/* Design tokens — light default, dark via data-theme */
 :root,
 html[data-theme="light"] {
-  --ink: #f4f5f7;
-  --ink-2: #ffffff;
-  --ink-3: #e8eaee;
-  --cyan: #1f5f8b;
-  --cyan-2: #174a6c;
-  --text: #1c2430;
-  --muted: #5c6b7a;
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --surface-3: #e4e8ed;
+  --text: #18212b;
+  --muted: #5a6876;
+  --accent: #1b5f8a;
+  --accent-2: #154c6e;
+  --accent-soft: rgba(27, 95, 138, 0.1);
+  --accent-soft-2: rgba(27, 95, 138, 0.16);
+  --border: rgba(24, 33, 43, 0.12);
+  --border-strong: rgba(24, 33, 43, 0.2);
   --danger: #b42318;
+  --danger-soft: rgba(180, 35, 24, 0.1);
   --ok: #067647;
-  --line: rgba(28, 36, 48, 0.12);
-  --glow: transparent;
+  --ok-soft: rgba(6, 118, 71, 0.1);
+  --on-accent: #ffffff;
+  --shadow: 0 1px 2px rgba(24, 33, 43, 0.05), 0 8px 24px rgba(24, 33, 43, 0.06);
+  --shadow-lg: 0 12px 32px rgba(24, 33, 43, 0.1);
+  --header-bg: rgba(245, 246, 248, 0.92);
+  --past-bg: #e7ebf0;
+  --past-text: #7a8794;
   --radius: 8px;
+  --radius-lg: 12px;
   --font-ui: "Source Sans 3", "Segoe UI", sans-serif;
   --font-display: "Source Sans 3", "Segoe UI", sans-serif;
-  --panel-bg: #ffffff;
-  --panel-border: rgba(28, 36, 48, 0.1);
-  --body-bg: #f4f5f7;
+  /* aliases legados */
+  --ink: var(--bg);
+  --ink-2: var(--surface);
+  --ink-3: var(--surface-2);
+  --cyan: var(--accent);
+  --cyan-2: var(--accent-2);
+  --line: var(--border);
+  --glow: transparent;
+  --panel-bg: var(--surface);
+  --panel-border: var(--border);
+  --body-bg: var(--bg);
 }
 
 html[data-theme="dark"] {
-  --ink: #121820;
-  --ink-2: #182028;
-  --ink-3: #222c36;
-  --cyan: #4aa3c8;
-  --cyan-2: #3a8aab;
+  --bg: #121820;
+  --surface: #1a222c;
+  --surface-2: #222c38;
+  --surface-3: #2a3644;
   --text: #e8eef2;
   --muted: #8fa3b0;
+  --accent: #4aa3c8;
+  --accent-2: #3a8aab;
+  --accent-soft: rgba(74, 163, 200, 0.14);
+  --accent-soft-2: rgba(74, 163, 200, 0.22);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --danger: #e57373;
+  --danger-soft: rgba(229, 115, 115, 0.14);
   --ok: #6bcf9a;
-  --line: rgba(255, 255, 255, 0.1);
-  --glow: transparent;
+  --ok-soft: rgba(107, 207, 154, 0.14);
+  --on-accent: #0b141c;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --header-bg: rgba(18, 24, 32, 0.92);
+  --past-bg: rgba(0, 0, 0, 0.35);
+  --past-text: rgba(200, 220, 230, 0.45);
   --radius: 8px;
+  --radius-lg: 12px;
   --font-ui: "Source Sans 3", "Segoe UI", sans-serif;
   --font-display: "Source Sans 3", "Segoe UI", sans-serif;
-  --panel-bg: #182028;
-  --panel-border: rgba(255, 255, 255, 0.1);
-  --body-bg: #121820;
+  --ink: var(--bg);
+  --ink-2: var(--surface);
+  --ink-3: var(--surface-2);
+  --cyan: var(--accent);
+  --cyan-2: var(--accent-2);
+  --line: var(--border);
+  --glow: transparent;
+  --panel-bg: var(--surface);
+  --panel-border: var(--border);
+  --body-bg: var(--bg);
 }
 
 *,
@@ -237,13 +276,13 @@ a {
 
 .header-actions button {
   appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(7, 16, 24, 0.55);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
   padding: 0.42rem 0.78rem;
-  border-radius: 10px;
-  font-family: Manrope, system-ui, sans-serif;
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -373,9 +412,9 @@ a {
 }
 
 .day-tab.active {
-  color: #fff;
-  background: var(--cyan);
-  border-color: var(--cyan);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
   font-weight: 700;
 }
 
@@ -411,9 +450,9 @@ a {
 
 .meta-card {
   padding: 0.9rem 1rem;
-  border-radius: 14px;
-  background: rgba(3, 16, 24, 0.55);
-  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 
 .meta-card label {
@@ -442,7 +481,7 @@ a {
   padding: 0.85rem 1rem;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.4);
+  background: var(--surface-2);
 }
 
 .stop-index {
@@ -451,7 +490,7 @@ a {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  background: var(--accent);
   color: var(--ink);
   font-weight: 800;
   font-size: 0.85rem;
@@ -506,9 +545,15 @@ a {
 }
 
 .btn.primary {
-  background: var(--cyan);
-  color: #fff;
-  border-color: var(--cyan);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+.btn.primary:hover {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: var(--on-accent);
 }
 
 .btn.ghost {
@@ -591,18 +636,20 @@ a {
   padding: 0.7rem 0.85rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.55);
+  background: var(--surface-2);
   color: var(--muted);
   font-size: 0.9rem;
 }
 
 .status.ok {
-  border-color: rgba(61, 255, 176, 0.35);
+  border-color: var(--ok);
+  background: var(--ok-soft);
   color: var(--ok);
 }
 
 .status.err {
-  border-color: rgba(255, 107, 122, 0.35);
+  border-color: var(--danger);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -627,7 +674,7 @@ a {
   padding: 0.35rem;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(3, 16, 24, 0.35);
+  background: var(--surface-2);
 }
 
 .address-check {
@@ -664,8 +711,8 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1px solid rgba(56, 232, 255, 0.28);
-  background: rgba(3, 16, 24, 0.75);
+  border: 1px solid var(--accent-soft);
+  background: var(--surface-2);
   color: var(--cyan);
   border-radius: 10px;
   padding: 0.35rem 0.55rem;
@@ -683,13 +730,13 @@ a {
 }
 
 .addr-expand-btn:hover {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.08);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .addr-expand-btn.open {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.12);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .addr-expand-chevron {
@@ -730,7 +777,7 @@ a {
   padding: 0.55rem 0.65rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.45);
+  background: var(--surface-2);
   cursor: pointer;
   user-select: none;
 }
@@ -761,8 +808,8 @@ a {
   margin: 0 0.5rem 0.55rem 1.85rem;
   padding: 0.65rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(56, 232, 255, 0.18);
-  background: rgba(6, 24, 34, 0.65);
+  border: 1px solid var(--accent-soft);
+  background: var(--surface-2);
 }
 
 .kind-checks {
@@ -780,7 +827,7 @@ a {
 .kind-pill {
   appearance: none;
   border: 1px solid rgba(127, 180, 194, 0.35);
-  background: rgba(3, 16, 24, 0.75);
+  background: var(--surface-2);
   color: var(--muted);
   border-radius: 999px;
   padding: 0.4rem 0.9rem;
@@ -791,13 +838,13 @@ a {
 }
 
 .kind-pill:hover {
-  border-color: rgba(56, 232, 255, 0.45);
+  border-color: var(--accent-soft);
   color: var(--text);
 }
 
 .kind-pill.on {
   border-color: transparent;
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  background: var(--accent);
   color: var(--ink);
 }
 
@@ -836,21 +883,21 @@ a {
   font-size: 0.9rem;
   line-height: 1.45;
   border-radius: 12px;
-  border: 1px solid rgba(56, 232, 255, 0.28);
+  border: 1px solid var(--accent-soft);
   background: var(--ink-2);
-  color: #e8fbff;
+  color: var(--text);
   padding: 0.7rem 0.85rem;
   outline: none;
   caret-color: var(--cyan);
 }
 
 .notes-input::placeholder {
-  color: rgba(127, 180, 194, 0.75);
+  color: var(--muted);
 }
 
 .notes-input:focus {
-  border-color: rgba(56, 232, 255, 0.65);
-  box-shadow: 0 0 0 3px rgba(56, 232, 255, 0.14);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .retiradas-draft-field {
@@ -859,10 +906,14 @@ a {
   border-radius: 14px;
   border: 1px solid rgba(251, 191, 36, 0.35);
   background:
-    linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(3, 16, 24, 0.55));
+    linear-gradient(135deg, rgba(251, 191, 36, 0.1), var(--surface-2));
 }
 
 .retiradas-draft-field > span {
+  color: #9a6200;
+}
+
+html[data-theme="dark"] .retiradas-draft-field > span {
   color: #fbbf24;
 }
 
@@ -920,8 +971,8 @@ a {
 .live-fare-bar > div {
   padding: 0.65rem 0.75rem;
   border-radius: 12px;
-  border: 1px solid rgba(56, 232, 255, 0.2);
-  background: rgba(56, 232, 255, 0.07);
+  border: 1px solid var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .live-fare-bar label {
@@ -940,7 +991,7 @@ a {
 }
 
 .address-check-row.selected {
-  background: rgba(56, 232, 255, 0.04);
+  background: var(--accent-soft);
   border-radius: 12px;
 }
 
@@ -963,8 +1014,8 @@ a {
   margin: 0.45rem 0 0;
   padding: 0.45rem 0.55rem;
   border-radius: 8px;
-  border-left: 3px solid rgba(56, 232, 255, 0.45);
-  background: rgba(56, 232, 255, 0.06);
+  border-left: 3px solid var(--accent-soft);
+  background: var(--accent-soft);
   color: var(--muted);
   font-size: 0.85rem;
 }
@@ -983,7 +1034,7 @@ a {
 .return-check {
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(3, 16, 24, 0.35);
+  background: var(--surface-2);
   margin-bottom: 0.35rem;
 }
 
@@ -1029,10 +1080,10 @@ a {
   gap: 0.75rem;
   margin: 0 0 1rem;
   padding: 0.9rem 1.1rem;
-  border-radius: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  background: #f4f6f7;
-  color: #111;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .boxes-total-banner span {
@@ -1063,9 +1114,9 @@ a {
 .boxes-input {
   width: 5.5rem;
   border-radius: 10px;
-  border: 1px solid rgba(56, 232, 255, 0.28);
+  border: 1px solid var(--accent-soft);
   background: var(--ink-2);
-  color: #e8fbff;
+  color: var(--text);
   font-weight: 700;
   padding: 0.45rem 0.55rem;
 }
@@ -1075,7 +1126,7 @@ a {
   padding: 0.85rem 1rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(56, 232, 255, 0.06);
+  background: var(--accent-soft);
 }
 
 .fare-box p {
@@ -1087,7 +1138,7 @@ a {
 }
 
 .address-check:hover {
-  background: rgba(56, 232, 255, 0.06);
+  background: var(--accent-soft);
 }
 
 .address-check input {
@@ -1114,7 +1165,7 @@ a {
   padding: 0.65rem 0.8rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.45);
+  background: var(--surface-2);
 }
 
 .split {
@@ -1128,7 +1179,7 @@ a {
   padding: 0.85rem 1rem;
   border-radius: 16px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.45);
+  background: var(--surface-2);
 }
 
 .month-cal-head {
@@ -1169,39 +1220,39 @@ a {
 }
 
 .month-day.past {
-  background: rgba(0, 0, 0, 0.38);
-  color: rgba(200, 220, 230, 0.45);
-  border-color: rgba(255, 255, 255, 0.04);
+  background: var(--past-bg);
+  color: var(--past-text);
+  border-color: transparent;
 }
 
 .month-day.past .day-num {
-  color: rgba(180, 200, 210, 0.42);
+  color: var(--past-text);
 }
 
 .month-day.past:hover {
-  background: rgba(0, 0, 0, 0.48);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: rgba(210, 225, 235, 0.65);
+  background: var(--surface-3);
+  border-color: var(--border);
+  color: var(--muted);
 }
 
 .month-day.today:not(.active) {
-  border-color: rgba(56, 232, 255, 0.35);
-  box-shadow: inset 0 0 0 1px rgba(56, 232, 255, 0.12);
+  border-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
 }
 
 .month-day:hover {
   border-color: var(--line);
-  background: rgba(56, 232, 255, 0.06);
+  background: var(--accent-soft);
 }
 
 .month-day.active {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.12);
+  border-color: var(--accent);
+  background: var(--accent-soft-2);
   color: var(--text);
 }
 
 .month-day.past.active {
-  background: rgba(56, 232, 255, 0.14);
+  background: var(--accent-soft);
   color: var(--text);
 }
 
@@ -1216,7 +1267,7 @@ a {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #38e8ff;
+  background: var(--accent);
   transform: translateX(-50%);
 }
 
@@ -1279,12 +1330,12 @@ a {
 }
 
 .route-status-badge.pending {
-  color: #031018;
+  color: var(--on-accent);
   background: linear-gradient(135deg, #f0a020, #e08910);
 }
 
 .route-status-badge.verified {
-  color: #031018;
+  color: var(--on-accent);
   background: linear-gradient(135deg, #2ecc71, #1fa855);
 }
 
@@ -1368,19 +1419,19 @@ a {
 }
 
 .admin-tab {
-  border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.45);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 0.45rem 0.85rem;
   font: inherit;
   cursor: pointer;
 }
 
 .admin-tab.active {
-  color: var(--text);
-  border-color: rgba(56, 232, 255, 0.45);
-  background: rgba(56, 232, 255, 0.1);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .admin-rotas-layout {
@@ -1491,7 +1542,7 @@ a {
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(3, 16, 24, 0.55);
+  background: var(--surface-2);
   padding: 0.4rem;
 }
 
@@ -1510,8 +1561,8 @@ a {
 }
 
 .geo-suggest-item:hover {
-  border-color: rgba(56, 232, 255, 0.28);
-  background: rgba(56, 232, 255, 0.08);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .geo-suggest-item.active {
@@ -1618,10 +1669,10 @@ a {
   margin: 0.35rem 0 1rem;
   padding: 0.85rem;
   border-radius: 16px;
-  border: 1px solid rgba(56, 232, 255, 0.22);
+  border: 1px solid var(--accent-soft);
   background: linear-gradient(
     135deg,
-    rgba(56, 232, 255, 0.1),
+    var(--accent-soft),
     rgba(0, 194, 216, 0.05)
   );
 }
@@ -1652,7 +1703,7 @@ a {
   padding: 0.35rem;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.45);
+  background: var(--surface-2);
 }
 
 .mode-tabs.compact {
@@ -1673,7 +1724,7 @@ a {
 
 .mode-tab.active {
   color: var(--ink);
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  background: var(--accent);
   border-color: transparent;
 }
 
@@ -1698,12 +1749,12 @@ a {
   padding: 0.7rem 0.8rem;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.65);
+  background: var(--surface-2);
   color: var(--text);
 }
 
 .maps-link-input:focus {
-  outline: 2px solid rgba(56, 232, 255, 0.35);
+  outline: 2px solid var(--accent-soft);
   outline-offset: 1px;
 }
 
@@ -1734,7 +1785,7 @@ a {
   padding: 0.85rem;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.4);
+  background: var(--surface-2);
 }
 
 .period-box h3 {
@@ -1791,8 +1842,8 @@ a {
   gap: 0.65rem;
   padding: 0.85rem;
   border-radius: 14px;
-  border: 1px dashed rgba(56, 232, 255, 0.28);
-  background: rgba(3, 16, 24, 0.35);
+  border: 1px dashed var(--accent-soft);
+  background: var(--surface-2);
 }
 
 .boy-help-title {
@@ -1816,9 +1867,10 @@ a {
   display: grid;
   gap: 0.85rem;
   padding: 1.35rem;
-  border-radius: 20px;
-  border: 1px solid var(--line);
-  background: rgba(3, 16, 24, 0.72);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
 .auth-card h1 {
@@ -1836,7 +1888,7 @@ a {
 .role-card {
   appearance: none;
   border: 1px solid var(--line);
-  background: rgba(6, 24, 34, 0.85);
+  background: var(--surface-2);
   color: var(--text);
   border-radius: 14px;
   padding: 0.85rem 0.7rem;
@@ -1848,8 +1900,8 @@ a {
 }
 
 .role-card.active {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.12);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .role-icon {
@@ -1879,7 +1931,7 @@ a {
 .pay-method {
   appearance: none;
   border: 1px solid var(--line);
-  background: rgba(6, 24, 34, 0.85);
+  background: var(--surface-2);
   color: var(--text);
   border-radius: 12px;
   padding: 0.75rem;
@@ -1890,8 +1942,8 @@ a {
 }
 
 .pay-method.active {
-  border-color: rgba(56, 232, 255, 0.55);
-  background: rgba(56, 232, 255, 0.12);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .pay-method small {
@@ -2003,16 +2055,13 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.35rem 0 1rem;
+  padding: 0.65rem 0;
   position: sticky;
   top: 0;
   z-index: 20;
-  background: linear-gradient(
-    180deg,
-    rgba(3, 16, 24, 0.96) 40%,
-    rgba(3, 16, 24, 0.7) 100%
-  );
-  
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
 }
 
 .landing-brand {
@@ -2100,13 +2149,13 @@ a {
 .landing-hero-stage::before {
   content: "";
   position: absolute;
-  inset: -18% -12%;
+  inset: -10% -8%;
   background: radial-gradient(
     circle at 50% 40%,
-    color-mix(in srgb, var(--cyan) 18%, transparent),
-    transparent 68%
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 70%
   );
-  filter: blur(6px);
+  filter: blur(8px);
   z-index: -1;
   pointer-events: none;
 }
@@ -2140,14 +2189,12 @@ a {
 
 /* Mock UI — “screenshots” do sistema */
 .mock-ui {
-  background: linear-gradient(165deg, #0a2430 0%, #061820 100%);
-  border: 1px solid rgba(56, 232, 255, 0.22);
-  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 1rem 1.05rem 1.1rem;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.35),
-    0 24px 48px rgba(0, 0, 0, 0.35),
-    0 0 40px rgba(56, 232, 255, 0.08);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
   display: grid;
   gap: 0.65rem;
   min-height: 220px;
@@ -2184,21 +2231,21 @@ a {
   text-align: center;
   font-size: 0.72rem;
   padding: 0.35rem 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius);
+  background: var(--surface-2);
   color: var(--muted);
 }
 
 .mock-cal-d.soft {
-  background: rgba(56, 232, 255, 0.08);
+  background: var(--accent-soft);
   color: var(--text);
 }
 
 .mock-cal-d.on {
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 800;
-  box-shadow: 0 0 16px rgba(56, 232, 255, 0.35);
+  box-shadow: none;
 }
 
 .mock-stop {
@@ -2248,14 +2295,14 @@ a {
   min-height: 240px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 30% 40%, rgba(56, 232, 255, 0.12), transparent 40%),
-    linear-gradient(165deg, #0a2430 0%, #061820 100%);
+    radial-gradient(circle at 30% 40%, var(--accent-soft), transparent 40%),
+    var(--surface);
 }
 
 .mock-map-road {
   position: absolute;
   inset: 18% 8% 28% 8%;
-  border: 2px dashed rgba(56, 232, 255, 0.25);
+  border: 2px dashed var(--accent-soft);
   border-radius: 40% 60% 45% 55%;
   transform: rotate(-8deg);
 }
@@ -2282,13 +2329,13 @@ a {
   font-weight: 800;
   background: var(--cyan);
   color: var(--ink);
-  box-shadow: 0 0 14px rgba(56, 232, 255, 0.45);
+  box-shadow: 0 0 14px var(--accent-soft);
 }
 
 .mock-map-pin.p1 {
   left: 18%;
   top: 22%;
-  background: #e8fbff;
+  background: var(--text);
 }
 
 .mock-map-pin.p2 {
@@ -2316,14 +2363,15 @@ a {
   font-weight: 700;
   padding: 0.4rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid rgba(56, 232, 255, 0.35);
+  border: 1px solid var(--accent-soft);
   color: var(--cyan);
-  background: rgba(56, 232, 255, 0.08);
+  background: var(--accent-soft);
 }
 
 .mock-chip.waze {
-  border-color: rgba(51, 204, 255, 0.45);
-  color: #7fdfff;
+  border-color: var(--border-strong);
+  color: var(--accent-2);
+  background: var(--surface-2);
 }
 
 .mock-stats {
@@ -2356,8 +2404,9 @@ a {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.45rem 0.5rem;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   font-size: 0.82rem;
 }
 
@@ -2367,9 +2416,10 @@ a {
 
 .mock-field {
   padding: 0.55rem 0.7rem;
-  border-radius: 10px;
-  border: 1px solid rgba(56, 232, 255, 0.28);
-  background: rgba(0, 0, 0, 0.25);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 0.85rem;
 }
 
@@ -2388,7 +2438,7 @@ a {
 }
 
 .mock-suggest.active {
-  background: rgba(56, 232, 255, 0.12);
+  background: var(--accent-soft);
   color: var(--text);
   border-left: 3px solid var(--cyan);
 }
@@ -2403,11 +2453,11 @@ a {
 
 .demo-tab {
   appearance: none;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--muted);
   padding: 0.55rem 0.95rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 600;
@@ -2421,15 +2471,15 @@ a {
 
 .demo-tab:hover {
   color: var(--text);
-  border-color: rgba(56, 232, 255, 0.35);
+  border-color: var(--accent-soft);
   transform: translateY(-1px);
 }
 
 .demo-tab.active {
-  color: var(--ink);
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
-  border-color: transparent;
-  box-shadow: 0 0 20px rgba(56, 232, 255, 0.3);
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: none;
 }
 
 .demo-stage {
@@ -2491,8 +2541,8 @@ a {
 }
 
 .flow-card {
-  background: linear-gradient(180deg, rgba(10, 36, 48, 0.65), rgba(6, 24, 32, 0.4));
-  border: 1px solid rgba(56, 232, 255, 0.14);
+  background: linear-gradient(180deg, var(--surface-2), rgba(6, 24, 32, 0.4));
+  border: 1px solid var(--accent-soft);
   border-radius: 18px;
   padding: 1.1rem;
   display: grid;
@@ -2505,8 +2555,8 @@ a {
 
 .flow-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(56, 232, 255, 0.4);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), 0 0 28px rgba(56, 232, 255, 0.1);
+  border-color: var(--accent-soft);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), 0 0 28px var(--accent-soft);
 }
 
 .flow-num {
@@ -2515,7 +2565,7 @@ a {
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  background: var(--accent);
   color: var(--ink);
   font-weight: 800;
   font-size: 0.85rem;
@@ -2601,9 +2651,9 @@ a {
   text-transform: uppercase;
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid rgba(56, 232, 255, 0.3);
+  border: 1px solid var(--accent-soft);
   color: var(--cyan);
-  background: rgba(56, 232, 255, 0.06);
+  background: var(--accent-soft);
 }
 
 .plan-grid {
@@ -2617,9 +2667,9 @@ a {
 
 .plan-grid li {
   padding: 0.75rem 0.85rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(56, 232, 255, 0.12);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
   font-size: 0.88rem;
   line-height: 1.35;
 }
@@ -2780,7 +2830,7 @@ a {
 
 .pay-chip.active {
   color: var(--ink);
-  background: linear-gradient(135deg, var(--cyan), var(--cyan-2));
+  background: var(--accent);
   border-color: transparent;
 }
 
@@ -2949,10 +2999,10 @@ a {
   font-size: 1.05rem;
 }
 .route-addr-picker {
-  border: 1px solid rgba(56, 232, 255, 0.35);
+  border: 1px solid var(--accent-soft);
   border-radius: 14px;
   padding: 0.75rem;
-  background: rgba(3, 16, 24, 0.55);
+  background: var(--surface-2);
   margin-bottom: 0.85rem;
 }
 .route-addr-picker-list {
@@ -2968,7 +3018,7 @@ a {
   align-items: start;
   text-align: left;
   border: 1px solid var(--line);
-  background: rgba(6, 24, 34, 0.85);
+  background: var(--surface-2);
   color: var(--text);
   border-radius: 12px;
   padding: 0.65rem 0.75rem;
@@ -2976,8 +3026,8 @@ a {
   font: inherit;
 }
 .route-addr-pick-item:hover {
-  border-color: rgba(56, 232, 255, 0.5);
-  background: rgba(56, 232, 255, 0.08);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 .route-addr-pick-plus {
   width: 1.6rem;
@@ -2985,7 +3035,7 @@ a {
   border-radius: 8px;
   display: grid;
   place-items: center;
-  background: rgba(56, 232, 255, 0.18);
+  background: var(--accent-soft);
   color: var(--cyan);
   font-weight: 800;
 }
@@ -3002,11 +3052,11 @@ a {
 .route-stop-card {
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(3, 16, 24, 0.5);
+  background: var(--surface-2);
   padding: 0.7rem 0.8rem;
 }
 .route-stop-card.expanded {
-  border-color: rgba(56, 232, 255, 0.4);
+  border-color: var(--accent-soft);
 }
 .route-stop-card-main {
   display: flex;
@@ -3073,7 +3123,7 @@ a {
   background: #f0a020;
 }
 .finance-chip.paid {
-  color: #031018;
+  color: var(--on-accent);
   background: #2ecc71;
 }
 .finance-entry.is-open {
@@ -3097,7 +3147,7 @@ a {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.65rem 0.8rem;
-  background: rgba(3, 16, 24, 0.45);
+  background: var(--surface-2);
 }
 .access-log-event {
   margin-left: 0.5rem;
@@ -3209,7 +3259,7 @@ a {
   font-size: 0.82rem;
   line-height: 1.45;
   resize: vertical;
-  background: rgba(3, 16, 24, 0.7);
+  background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -3217,8 +3267,8 @@ a {
 }
 
 .master-banner {
-  border-color: rgba(56, 232, 255, 0.45);
-  background: rgba(56, 232, 255, 0.08);
+  border-color: var(--accent-soft);
+  background: var(--accent-soft);
 }
 
 .maintenance-screen {
