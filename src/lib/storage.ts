@@ -85,6 +85,17 @@ type SettingsRow = {
 
 const TENANT_HINT =
   " Rode no Supabase SQL Editor: supabase/migration_tenant_company_data.sql";
+const RLS_HINT =
+  " Rode no Supabase SQL Editor: supabase/migration_fix_tenant_rls.sql (e confirme que seu profile tem company_id).";
+
+function explainWriteError(message: string, entity: string): Error {
+  if (/row-level security|rls/i.test(message)) {
+    return new Error(
+      `Sem permissão para salvar ${entity} (RLS).${RLS_HINT} Detalhe: ${message}`,
+    );
+  }
+  return new Error(message);
+}
 
 /** Empresa do usuário logado (ou explícita). Isola dados por tenant. */
 async function resolveCompanyId(explicit?: string | null): Promise<string> {
@@ -772,8 +783,11 @@ export async function saveData(
       pay_method_preference: m.payMethodPreference || "pix",
       pix_key: m.pixKey?.trim() || null,
     }));
-    const up = await sb.from("motoboys").upsert(fullRows);
+    const up = await sb.from("motoboys").upsert(fullRows, { onConflict: "id" });
     if (up.error) {
+      if (/row-level security|rls/i.test(up.error.message)) {
+        throw explainWriteError(up.error.message, "motoboys");
+      }
       if (
         tenantColumnMissing(up.error.message) &&
         /company_id/i.test(up.error.message)
@@ -791,8 +805,12 @@ export async function saveData(
             price_per_km:
               m.pricePerKm != null && m.pricePerKm > 0 ? m.pricePerKm : null,
           })),
+          { onConflict: "id" },
         );
         if (mid.error && /company|price_per_km|column/i.test(mid.error.message)) {
+          if (/row-level security|rls/i.test(mid.error.message)) {
+            throw explainWriteError(mid.error.message, "motoboys");
+          }
           if (/company_id/i.test(mid.error.message)) {
             throw new Error(`Não foi possível salvar motoboys.${TENANT_HINT}`);
           }
@@ -803,20 +821,21 @@ export async function saveData(
               name: m.name,
               phone: m.phone ?? null,
             })),
+            { onConflict: "id" },
           );
-          if (fallback.error) throw new Error(fallback.error.message);
+          if (fallback.error) throw explainWriteError(fallback.error.message, "motoboys");
           console.warn(
             "Rode supabase/migration_motoboy_accounts.sql para contas e preferências.",
           );
         } else if (mid.error) {
-          throw new Error(mid.error.message);
+          throw explainWriteError(mid.error.message, "motoboys");
         } else {
           console.warn(
             "Rode supabase/migration_motoboy_accounts.sql para contas e preferências.",
           );
         }
       } else {
-        throw new Error(up.error.message);
+        throw explainWriteError(up.error.message, "motoboys");
       }
     }
   }

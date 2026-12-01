@@ -115,8 +115,8 @@ export function AdminShell({
       {tab === "enderecos" ? (
         <AddressesAdmin data={data} onChange={onChange} />
       ) : null}
-      {tab === "motoboys" ? (
-        <MotoboysAdmin data={data} onChange={onChange} />
+      {tab === "motoboys" && company ? (
+        <MotoboysAdmin data={data} companyId={company.id} onChange={onChange} />
       ) : null}
       {tab === "valores" ? (
         <ValuesAdmin data={data} onChange={onChange} />

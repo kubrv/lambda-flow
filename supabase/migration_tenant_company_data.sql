@@ -143,7 +143,9 @@ create index if not exists motoboys_company_idx on public.motoboys (company_id);
 create index if not exists addresses_company_idx on public.addresses (company_id);
 create index if not exists finance_entries_company_idx on public.finance_entries (company_id);
 
--- 7) RLS por empresa (membro do profile)
+-- 7) RLS por empresa — policies finais em migration_fix_tenant_rls.sql
+-- (helpers SECURITY DEFINER + SELECT/INSERT/UPDATE/DELETE separados, necessários para upsert).
+-- Mantém enable aqui; rode migration_fix_tenant_rls.sql em seguida.
 alter table public.motoboys enable row level security;
 alter table public.addresses enable row level security;
 alter table public.finance_entries enable row level security;
@@ -151,86 +153,26 @@ alter table public.date_routes enable row level security;
 alter table public.day_routes enable row level security;
 alter table public.app_settings enable row level security;
 
-drop policy if exists "motoboys_all" on public.motoboys;
-drop policy if exists "motoboys_company" on public.motoboys;
-create policy "motoboys_company" on public.motoboys
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
-
-drop policy if exists "addresses_all" on public.addresses;
-drop policy if exists "addresses_company" on public.addresses;
-create policy "addresses_company" on public.addresses
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
-
-drop policy if exists "finance_entries_all" on public.finance_entries;
-drop policy if exists "finance_entries_company" on public.finance_entries;
-create policy "finance_entries_company" on public.finance_entries
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
-
-drop policy if exists "date_routes_all" on public.date_routes;
-drop policy if exists "date_routes_company" on public.date_routes;
-create policy "date_routes_company" on public.date_routes
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
-
-drop policy if exists "day_routes_all" on public.day_routes;
-drop policy if exists "day_routes_company" on public.day_routes;
-create policy "day_routes_company" on public.day_routes
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
-
-drop policy if exists "app_settings_all" on public.app_settings;
-drop policy if exists "app_settings_company" on public.app_settings;
-create policy "app_settings_company" on public.app_settings
-  for all using (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  )
-  with check (
-    company_id in (
-      select company_id from public.profiles where user_id = auth.uid()
-    )
-  );
+-- Placeholder permissivo só se ainda não existir policy (evita lockout antes do fix).
+-- Preferir sempre rodar migration_fix_tenant_rls.sql logo após esta.
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'motoboys'
+  ) then
+    execute $p$
+      create policy "motoboys_company" on public.motoboys
+        for all using (
+          company_id in (
+            select company_id from public.profiles where user_id = auth.uid()
+          )
+        )
+        with check (
+          company_id in (
+            select company_id from public.profiles where user_id = auth.uid()
+          )
+        )
+    $p$;
+  end if;
+end $$;

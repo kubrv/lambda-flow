@@ -14,9 +14,12 @@ Pasta sincronizada com o vault Obsidian (Specs/lambda-flow).
 Cada empresa vê **só** seus endereços, motoboys, rotas, financeiro e settings.
 
 1. Rode no **SQL Editor**: `supabase/migration_tenant_company_data.sql`
-2. Dados já existentes são atribuídos à **Lambda** (`a0000000-0000-4000-8000-000000000001`).
-3. Novas empresas começam com catálogo vazio (+ `app_settings` seed no cadastro).
-4. RLS filtra por `profiles.company_id` do usuário logado.
+2. Em seguida: `supabase/migration_fix_tenant_rls.sql` (corrige RLS do upsert de motoboys/endereços/rotas).
+3. Dados já existentes são atribuídos à **Lambda** (`a0000000-0000-4000-8000-000000000001`).
+4. Novas empresas começam com catálogo vazio (+ `app_settings` seed no cadastro).
+5. RLS filtra por `profiles.company_id` do usuário logado (via `user_company_ids()`).
+
+Se aparecer `new row violates row-level security policy for table "motoboys"`, rode só o passo 2.
 
 ## Setup Supabase — endereços
 

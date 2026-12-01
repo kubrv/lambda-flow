@@ -18,6 +18,7 @@ import { DEFAULT_PRICE_PER_KM, createId } from "../../lib/types";
 
 type Props = {
   data: AppData;
+  companyId: string;
   onChange: (next: AppData) => void;
 };
 
@@ -74,7 +75,7 @@ function applyDraft(m: Motoboy, d: Draft, parsePrice: (s: string) => number): Mo
   };
 }
 
-export function MotoboysAdmin({ data, onChange }: Props) {
+export function MotoboysAdmin({ data, companyId, onChange }: Props) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [showAdd, setShowAdd] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -166,7 +167,7 @@ export function MotoboysAdmin({ data, onChange }: Props) {
 
     setBusyId(m.id);
     try {
-      await saveData(nextData);
+      await saveData(nextData, companyId);
       const result = await provisionMotoboyAccount({
         motoboyId: m.id,
         name,
@@ -210,7 +211,7 @@ export function MotoboysAdmin({ data, onChange }: Props) {
     }
     setBusyId(m.id);
     try {
-      await saveData(data);
+      await saveData(data, companyId);
       await adminSetMotoboyPassword(m.id, pwd);
       setResetPwd((prev) => ({ ...prev, [m.id]: "" }));
       onChange({
