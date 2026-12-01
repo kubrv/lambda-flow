@@ -352,7 +352,6 @@ export function RouteEditor({
       setStopKinds((k) => ({ ...k, [id]: k[id] || { ...DEFAULT_FLAGS } }));
       setStopBoxes((b) => ({ ...b, [id]: b[id] ?? 0 }));
       setShowAddPicker(false);
-      setExpandedIds((e) => (e.includes(id) ? e : [...e, id]));
       return [...prev, id];
     });
   }

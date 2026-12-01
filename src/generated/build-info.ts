@@ -1,10 +1,10 @@
 /* Gerado automaticamente no build — não edite. */
 export const BUILD_INFO = {
-  version: "2026.12.01-12106d0",
-  display: "0.2.0+12106d0",
-  commit: "12106d0",
-  commitFull: "12106d0fcc390d24b5ad7a9e79485b395ac4f5ec",
-  message: "Corrige mock do hero cortado no tema claro.",
-  builtAt: "2026-12-01T13:55:20.418Z",
+  version: "2026.12.01-a37af4e",
+  display: "0.2.0+a37af4e",
+  commit: "a37af4e",
+  commitFull: "a37af4e57caebac6a1e036bc400fff840151b66d",
+  message: "Corrige contraste do local encontrado e botões Maps/Waze no claro.",
+  builtAt: "2026-12-01T13:57:52.252Z",
   packageVersion: "0.2.0",
 } as const;
