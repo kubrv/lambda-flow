@@ -1213,30 +1213,32 @@ export function RouteEditor({
                   </div>
                   <div className="stop-carrier-row">
                     <div
-                      className="kind-toggles"
+                      className="carrier-seg"
                       role="group"
                       aria-label="Quem leva"
                     >
                       <button
                         type="button"
-                        className={`kind-pill${!viaUber ? " on" : ""}`}
+                        className={!viaUber ? "on" : undefined}
                         disabled={locked}
                         onClick={() => setStopCarrier(a.id, false)}
+                        title="Rota do motoboy"
                       >
-                        Rota (boy)
+                        Rota
                       </button>
                       <button
                         type="button"
-                        className={`kind-pill${viaUber ? " on" : ""}`}
+                        className={viaUber ? "on" : undefined}
                         disabled={locked}
                         onClick={() => setStopCarrier(a.id, true)}
+                        title="Uber"
                       >
                         Uber
                       </button>
                     </div>
                     {viaUber ? (
-                      <label className="uber-amount-field">
-                        <span>Valor</span>
+                      <label className="uber-amount-field compact">
+                        <span>R$</span>
                         <input
                           type="number"
                           min={0}
@@ -1250,12 +1252,8 @@ export function RouteEditor({
                               [a.id]: normalizeUberAmount(e.target.value),
                             }))
                           }
+                          aria-label="Valor do Uber"
                         />
-                        <em>
-                          {formatMoneyBRL(
-                            normalizeUberAmount(stopUberAmount[a.id]),
-                          )}
-                        </em>
                       </label>
                     ) : null}
                   </div>
