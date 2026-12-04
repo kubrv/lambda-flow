@@ -1,5 +1,10 @@
 import { formatKm } from "./geo";
-import { formatMoneyBRL, motoboyStopTitle } from "./labels";
+import {
+  cleanNickname,
+  formatMoneyBRL,
+  motoboyStopTitle,
+  stopKindsLabel,
+} from "./labels";
 import { formatDateLabel, formatDateShort } from "./dates";
 import { formatHoursLabel, normalizeHoursPeriods } from "./hours";
 import {
@@ -9,16 +14,17 @@ import {
   wazeNavigateUrl,
 } from "./mapsLinks";
 import { esc, printHtmlDocument } from "./printHtml";
-import { stopKindsLabel } from "./labels";
 import type { DayRoute, Motoboy } from "./types";
 import {
   DEFAULT_PRICE_PER_KM,
+  boyStopsOnly,
+  isUberStop,
   normalizeBoxes,
-  normalizeUberTrips,
+  normalizeUberAmount,
   resolveStopKinds,
   resolveStopNotes,
   totalBoxes,
-  totalUberAmount,
+  totalUberFromRoute,
 } from "./types";
 
 /** Logo embutido (badge) para o PDF — não depende de rede. */
@@ -71,8 +77,10 @@ export function buildDayRouteText(input: {
     Number.isFinite(input.pricePerKm) && input.pricePerKm > 0
       ? input.pricePerKm
       : DEFAULT_PRICE_PER_KM;
+  const routeStops = boyStopsOnly(input.route.stops);
+  const uberStops = input.route.stops.filter((s) => isUberStop(s));
   const fare = input.route.totalKm * rate;
-  const boxesSum = totalBoxes(input.route.stops);
+  const boxesSum = totalBoxes(routeStops);
   const completion = input.route.completionStatus || "open";
   const lines: string[] = [];
 
@@ -90,18 +98,18 @@ export function buildDayRouteText(input: {
   lines.push(
     `Valor estimado: ${formatMoneyBRL(fare)} (${formatMoneyBRL(rate)}/km)`,
   );
-  lines.push(`Paradas: ${input.route.stops.length}`);
+  lines.push(`Paradas (rota): ${routeStops.length}`);
   if (boxesSum > 0) {
     lines.push(
       `Total de caixas: ${boxesSum} ${boxesSum === 1 ? "caixa" : "caixas"}`,
     );
   }
-  const uberTrips = normalizeUberTrips(input.route.uberTrips);
-  if (uberTrips.length) {
+  const uberTotal = totalUberFromRoute(input.route);
+  if (uberStops.length || uberTotal > 0) {
     lines.push(
-      `Uber: ${formatMoneyBRL(totalUberAmount(uberTrips))} (${uberTrips.length} corrida${
-        uberTrips.length === 1 ? "" : "s"
-      })`,
+      `Uber (fora da rota/PDF): ${formatMoneyBRL(uberTotal)} · ${
+        uberStops.length || "—"
+      } endereço${uberStops.length === 1 ? "" : "s"}`,
     );
   }
   lines.push(
@@ -132,10 +140,10 @@ export function buildDayRouteText(input: {
   lines.push("");
 
   lines.push("— Paradas —");
-  if (!input.route.stops.length) {
+  if (!routeStops.length) {
     lines.push("(nenhuma)");
   } else {
-    input.route.stops.forEach((stop, index) => {
+    routeStops.forEach((stop, index) => {
       const kinds = resolveStopKinds(stop);
       const notes = resolveStopNotes(stop);
       const boxes = normalizeBoxes(stop.boxes);
@@ -177,11 +185,13 @@ export function buildDayRouteText(input: {
     lines.push("");
   }
 
-  if (uberTrips.length) {
-    lines.push("— Uber —");
-    uberTrips.forEach((trip, index) => {
+  if (uberStops.length) {
+    lines.push("— Uber (não vai no PDF da rota) —");
+    uberStops.forEach((stop, index) => {
       lines.push(
-        `${index + 1}. ${formatMoneyBRL(trip.amount)} · ${stopKindsLabel(trip.kinds)}`,
+        `${index + 1}. ${cleanNickname(stop.label, stop.address)} · ${formatMoneyBRL(
+          normalizeUberAmount(stop.uberAmount),
+        )} · ${stopKindsLabel(stop.kinds, stop.kind)}`,
       );
     });
     lines.push("");
@@ -217,10 +227,9 @@ export function printDayRoutePdf(input: {
     Number.isFinite(input.pricePerKm) && input.pricePerKm > 0
       ? input.pricePerKm
       : DEFAULT_PRICE_PER_KM;
+  const routeStops = boyStopsOnly(input.route.stops);
   const fare = input.route.totalKm * rate;
-  const boxesSum = totalBoxes(input.route.stops);
-  const uberTripsPdf = normalizeUberTrips(input.route.uberTrips);
-  const uberTotalPdf = totalUberAmount(uberTripsPdf);
+  const boxesSum = totalBoxes(routeStops);
   const generatedAt = new Date().toLocaleString("pt-BR");
 
   const startPoint = pointFromCoords(
@@ -228,18 +237,18 @@ export function printDayRoutePdf(input: {
     input.route.startLng,
     input.route.startAddress,
   );
-  const stopPoints = input.route.stops.map((s) =>
+  const stopPoints = routeStops.map((s) =>
     pointFromCoords(s.lat, s.lng, s.address),
   );
 
   const fullRouteUrl =
-    input.route.startAddress.trim() && input.route.stops.length
+    input.route.startAddress.trim() && routeStops.length
       ? googleMapsDirectionsUrl(startPoint, stopPoints, {
           returnToStart: input.route.returnToStart,
         })
       : null;
 
-  const stopsHtml = input.route.stops
+  const stopsHtml = routeStops
     .map((stop, index) => {
       const kinds = resolveStopKinds(stop);
       const notes = resolveStopNotes(stop);
@@ -345,13 +354,13 @@ export function printDayRoutePdf(input: {
             Rota completa · Maps
           </a>
           ${
-            input.route.stops[0]
+            routeStops[0]
               ? `<a class="nav-btn waze" href="${esc(
                   wazeNavigateUrl(
                     pointFromCoords(
-                      input.route.stops[0].lat,
-                      input.route.stops[0].lng,
-                      input.route.stops[0].address,
+                      routeStops[0].lat,
+                      routeStops[0].lng,
+                      routeStops[0].address,
                     ),
                   ),
                 )}" target="_blank" rel="noreferrer">
@@ -385,37 +394,17 @@ export function printDayRoutePdf(input: {
           : ""
       }
     </div>
-    <div><strong>Paradas</strong>${input.route.stops.length}${
+    <div><strong>Paradas</strong>${routeStops.length}${
       input.route.returnToStart ? " + retorno" : ""
     }</div>
     <div><strong>Km estimado</strong>${esc(formatKm(input.route.totalKm))}</div>
     <div><strong>Valor estimado</strong>${esc(formatMoneyBRL(fare))} (${esc(
       formatMoneyBRL(rate),
     )}/km)</div>
-    ${
-      uberTripsPdf.length
-        ? `<div><strong>Uber</strong>${esc(formatMoneyBRL(uberTotalPdf))} · ${
-            uberTripsPdf.length
-          } corrida${uberTripsPdf.length === 1 ? "" : "s"}</div>`
-        : ""
-    }
     <div style="grid-column:1/-1"><strong>Partida</strong>${esc(
       input.route.startAddress || "—",
     )}</div>
   </div>
-
-  ${
-    uberTripsPdf.length
-      ? `<div class="uber-box"><strong>Uber do dia</strong>${uberTripsPdf
-          .map(
-            (trip, index) =>
-              `<div class="uber-line"><span>Uber ${index + 1}</span><strong>${esc(
-                formatMoneyBRL(trip.amount),
-              )}</strong><em>${esc(stopKindsLabel(trip.kinds))}</em></div>`,
-          )
-          .join("")}</div>`
-      : ""
-  }
 
   <div class="stops-list">
     <article class="stop-card">
@@ -442,11 +431,6 @@ export function printDayRoutePdf(input: {
   <div class="fare">
     <strong>Valor estimado:</strong> ${esc(formatMoneyBRL(fare))}
     (${esc(formatKm(input.route.totalKm))} × ${esc(formatMoneyBRL(rate))}/km)
-    ${
-      uberTripsPdf.length
-        ? ` · <strong>Uber:</strong> ${esc(formatMoneyBRL(uberTotalPdf))}`
-        : ""
-    }
     <span class="disclaimer"> — estimativa; o valor real pode variar.</span>
   </div>`;
 

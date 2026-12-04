@@ -3,6 +3,7 @@ import { formatKm } from "../lib/geo";
 import { formatDateLabel } from "../lib/dates";
 import { formatHoursLabel, normalizeHoursPeriods } from "../lib/hours";
 import {
+  cleanNickname,
   formatMoneyBRL,
   motoboyStopTitle,
   resolveMotoboyPricePerKm,
@@ -23,12 +24,14 @@ import type {
 } from "../lib/types";
 import {
   DEFAULT_PRICE_PER_KM,
+  boyStopsOnly,
+  isUberStop,
   normalizeBoxes,
-  normalizeUberTrips,
+  normalizeUberAmount,
   resolveStopKinds,
   resolveStopNotes,
   totalBoxes,
-  totalUberAmount,
+  totalUberFromRoute,
 } from "../lib/types";
 import {
   formatWhatsappDisplay,
@@ -117,12 +120,14 @@ export function RouteView({
     pricePerKm || DEFAULT_PRICE_PER_KM,
   );
   const hasStart = route.startAddress.trim().length > 0;
-  const hasStops = route.stops.length > 0;
-  const uberTrips = normalizeUberTrips(route.uberTrips);
-  const uberTotal = totalUberAmount(uberTrips);
-  const hasUber = uberTrips.length > 0;
+  const routeStops = boyStopsOnly(route.stops);
+  const uberStops = route.stops.filter((s) => isUberStop(s));
+  const hasStops = routeStops.length > 0;
+  const hasBoyStops = hasStops;
+  const uberTotal = totalUberFromRoute(route);
+  const hasUber = role === "company" && (uberStops.length > 0 || uberTotal > 0);
   const estimatedFare = route.totalKm * rate;
-  const boxesSum = totalBoxes(route.stops);
+  const boxesSum = totalBoxes(routeStops);
   const completion = route.completionStatus || "open";
   const locked = completion === "completed" || completion === "verified";
   const completedBy = route.motoboyCompletedBy || motoboy?.name || "";
@@ -134,18 +139,18 @@ export function RouteView({
     route.startAddress,
   );
 
-  const stopPoints = route.stops.map((s) =>
+  const stopPoints = routeStops.map((s) =>
     pointFromCoords(s.lat, s.lng, s.address),
   );
 
   const googleUrl =
-    hasStart && hasStops
+    hasStart && hasBoyStops
       ? googleMapsDirectionsUrl(startPoint, stopPoints, {
           returnToStart: route.returnToStart,
         })
       : null;
 
-  const firstStop = route.stops[0];
+  const firstStop = routeStops[0];
   const firstWaze =
     firstStop != null
       ? wazeNavigateUrl(
@@ -364,18 +369,21 @@ export function RouteView({
 
       {hasUber ? (
         <div className="uber-panel view">
-          <h3 className="route-stops-title">Uber do dia</h3>
+          <h3 className="route-stops-title">Uber (fora da rota / PDF)</h3>
           <div className="uber-list">
-            {uberTrips.map((trip, index) => {
-              const kinds = resolveStopKinds(trip);
+            {uberStops.map((stop) => {
+              const kinds = resolveStopKinds(stop);
               return (
-                <div className="uber-row" key={trip.id}>
+                <div className="uber-row" key={stop.id}>
                   <div className="uber-row-main">
-                    <strong className="uber-label">Uber {index + 1}</strong>
+                    <strong className="uber-label">
+                      {cleanNickname(stop.label, stop.address)}
+                    </strong>
                     <strong className="uber-value">
-                      {formatMoneyBRL(trip.amount)}
+                      {formatMoneyBRL(normalizeUberAmount(stop.uberAmount))}
                     </strong>
                     <div className="kind-badges">
+                      <span className="kind-badge">Uber</span>
                       {kinds.includes("entrega") ? (
                         <span className="kind-badge entrega">Entrega</span>
                       ) : null}
@@ -384,7 +392,7 @@ export function RouteView({
                       ) : null}
                     </div>
                     <span className="uber-kind-summary">
-                      {stopKindsLabel(trip.kinds)}
+                      {stopKindsLabel(stop.kinds, stop.kind)}
                     </span>
                   </div>
                 </div>
@@ -431,7 +439,7 @@ export function RouteView({
               </div>
             </div>
 
-            {route.stops.map((stop, index) => {
+            {routeStops.map((stop, index) => {
               const kinds = resolveStopKinds(stop);
               const boxes = normalizeBoxes(stop.boxes);
               const notes = resolveStopNotes(stop);

@@ -927,6 +927,19 @@ a {
   font-weight: 600;
 }
 
+.stop-carrier-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  padding: 0.35rem 0.85rem 0.65rem;
+}
+
+.route-stop-card.via-uber {
+  border-color: rgba(127, 180, 194, 0.45);
+  background: rgba(127, 180, 194, 0.08);
+}
+
 .kind-check {
   display: inline-flex;
   align-items: center;

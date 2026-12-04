@@ -101,6 +101,10 @@ export type Stop = {
   hours?: HoursPeriod[];
   lat: number | null;
   lng: number | null;
+  /** true = manda de Uber (fora da rota do boy / PDF). */
+  viaUber?: boolean;
+  /** Valor da corrida Uber neste endereço. */
+  uberAmount?: number;
 };
 
 /** Normaliza observações legadas (notes único) para os dois campos. */
@@ -274,6 +278,35 @@ export function totalUberAmount(trips: UberTrip[] | null | undefined): number {
   return Math.round(
     (trips || []).reduce((sum, t) => sum + (Number(t.amount) || 0), 0) * 100,
   ) / 100;
+}
+
+export function isUberStop(stop: { viaUber?: boolean | null }): boolean {
+  return Boolean(stop.viaUber);
+}
+
+export function boyStopsOnly<T extends { viaUber?: boolean | null }>(
+  stops: T[],
+): T[] {
+  return stops.filter((s) => !isUberStop(s));
+}
+
+export function normalizeUberAmount(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(n * 100) / 100;
+}
+
+/** Soma Uber das paradas (+ corridas avulsas legadas, se houver). */
+export function totalUberFromRoute(route: {
+  stops?: { viaUber?: boolean | null; uberAmount?: number | null }[] | null;
+  uberTrips?: UberTrip[] | null;
+}): number {
+  const fromStops = (route.stops || [])
+    .filter((s) => isUberStop(s))
+    .reduce((sum, s) => sum + normalizeUberAmount(s.uberAmount), 0);
+  return (
+    Math.round((fromStops + totalUberAmount(route.uberTrips)) * 100) / 100
+  );
 }
 
 export function getRoute(data: AppData, date: string): DayRoute {

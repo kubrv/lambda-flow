@@ -43,7 +43,7 @@ Se o app mostrar `Could not find the table 'public.addresses'`, rode no **SQL Ed
 - Banner **Modo administrador** + rótulo **Visualizar rotas como motoboy**.
 - **Rascunho de retiradas** (geral, não por dia) acima do calendário na visão empresa. Persistido em `app_settings.retiradas_draft` — rode `supabase/migration_retiradas_draft.sql`.
 - **Motoboy padrão** em Admin → Padrões (`app_settings.default_motoboy_id`) — rode `supabase/migration_default_motoboy.sql`.
-- **Uber do dia**: na edição da rota, **Adicionar Uber** com valor ao lado e tipo **Entrega** / **Retirada**. Persistido no jsonb `stops` (envelope `{ v:1, stops, uberTrips }`) — sem migration SQL.
+- **Uber por endereço**: em cada parada escolha **Rota (boy)** ou **Uber** + valor. Uber fica fora da otimização, do Maps do boy e do **PDF**. Entrega/retirada continua nos detalhes da parada.
 - **Painel Master**: criar conta (empresa + login + dias de plano) e estender plano nas empresas.
 - Tema **claro** por padrão; botão Claro/Escuro no header e na landing.
 

@@ -147,6 +147,14 @@ function mapStops(stops: Stop[] | null | undefined): Stop[] {
   return stops.map((s) => {
     const kinds = resolveStopKinds(s);
     const notes = resolveStopNotes(s);
+    const viaUber = Boolean(s.viaUber);
+    const rawAmt = Number(s.uberAmount);
+    const uberAmount =
+      viaUber && Number.isFinite(rawAmt) && rawAmt >= 0
+        ? Math.round(rawAmt * 100) / 100
+        : viaUber
+          ? 0
+          : undefined;
     return {
       ...s,
       kinds,
@@ -160,6 +168,8 @@ function mapStops(stops: Stop[] | null | undefined): Stop[] {
       hours: s.hours?.length
         ? normalizeHoursPeriods(s.hours)
         : undefined,
+      viaUber: viaUber || undefined,
+      uberAmount,
     };
   });
 }

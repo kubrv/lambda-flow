@@ -16,7 +16,6 @@ import {
   isPresetStart,
   resolveMotoboyPricePerKm,
   resolvePresetStart,
-  stopKindsLabel,
 } from "../../lib/labels";
 import {
   googleMapsDirectionsUrl,
@@ -33,21 +32,22 @@ import type {
   Stop,
   StopKind,
   StopKindFlags,
-  UberTrip,
 } from "../../lib/types";
 import {
   DEFAULT_PRICE_PER_KM,
+  boyStopsOnly,
   createId,
   emptyRoute,
   flagsToStopKinds,
   getRoute,
+  isUberStop,
   normalizeBoxes,
-  normalizeUberTrips,
+  normalizeUberAmount,
   resolveStopKinds,
   resolveStopNotes,
   stopKindsToFlags,
   totalBoxes,
-  totalUberAmount,
+  totalUberFromRoute,
 } from "../../lib/types";
 import { GoogleMapsIcon } from "../NavBrandIcons";
 import { RouteCompletionPanel } from "../RouteCompletionPanel";
@@ -73,6 +73,8 @@ function hydrateFromRoute(route: DayRoute, addresses: SavedAddress[]) {
   const stopNotesEntrega: Record<string, string> = {};
   const stopNotesRetirada: Record<string, string> = {};
   const stopBoxes: Record<string, number> = {};
+  const stopViaUber: Record<string, boolean> = {};
+  const stopUberAmount: Record<string, number> = {};
 
   for (const s of route.stops) {
     const id =
@@ -87,6 +89,10 @@ function hydrateFromRoute(route: DayRoute, addresses: SavedAddress[]) {
     if (notes.entrega) stopNotesEntrega[id] = notes.entrega;
     if (notes.retirada) stopNotesRetirada[id] = notes.retirada;
     stopBoxes[id] = normalizeBoxes(s.boxes);
+    if (isUberStop(s)) {
+      stopViaUber[id] = true;
+      stopUberAmount[id] = normalizeUberAmount(s.uberAmount);
+    }
   }
 
   return {
@@ -95,6 +101,8 @@ function hydrateFromRoute(route: DayRoute, addresses: SavedAddress[]) {
     stopNotesEntrega,
     stopNotesRetirada,
     stopBoxes,
+    stopViaUber,
+    stopUberAmount,
   };
 }
 
@@ -143,7 +151,10 @@ export function RouteEditor({
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [routeText, setRouteText] = useState("");
   const [textCopied, setTextCopied] = useState(false);
-  const [uberTrips, setUberTrips] = useState<UberTrip[]>([]);
+  const [stopViaUber, setStopViaUber] = useState<Record<string, boolean>>({});
+  const [stopUberAmount, setStopUberAmount] = useState<Record<string, number>>(
+    {},
+  );
 
   // Recarrega ao trocar a data ou após limpar (formEpoch).
   useEffect(() => {
@@ -175,7 +186,8 @@ export function RouteEditor({
     setStopNotesEntrega(h.stopNotesEntrega);
     setStopNotesRetirada(h.stopNotesRetirada);
     setStopBoxes(h.stopBoxes);
-    setUberTrips(normalizeUberTrips(route.uberTrips));
+    setStopViaUber(h.stopViaUber);
+    setStopUberAmount(h.stopUberAmount);
     setLiveKm(Number(route.totalKm) || 0);
     setExpandedIds([]);
     setFilter("");
@@ -203,7 +215,18 @@ export function RouteEditor({
     data.pricePerKm || DEFAULT_PRICE_PER_KM,
   );
   const liveFare = Math.round(liveKm * liveRate * 100) / 100;
-  const uberTotal = totalUberAmount(uberTrips);
+  const draftUberTotal = Math.round(
+    selectedIds
+      .filter((id) => stopViaUber[id])
+      .reduce((sum, id) => sum + normalizeUberAmount(stopUberAmount[id]), 0) *
+      100,
+  ) / 100;
+  const uberTotal =
+    draftUberTotal > 0 || selectedIds.some((id) => stopViaUber[id])
+      ? draftUberTotal
+      : totalUberFromRoute(saved);
+  const boySelectedCount = selectedIds.filter((id) => !stopViaUber[id]).length;
+  const uberSelectedCount = selectedIds.filter((id) => stopViaUber[id]).length;
   const savedFare =
     Math.round(
       (saved.totalKm || 0) *
@@ -257,7 +280,8 @@ export function RouteEditor({
 
   useEffect(() => {
     if (locked) return;
-    if (!selectedIds.length) {
+    const boyIds = selectedIds.filter((id) => !stopViaUber[id]);
+    if (!boyIds.length) {
       setLiveKm(0);
       return;
     }
@@ -268,10 +292,13 @@ export function RouteEditor({
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          const selected = selectedIds
+          const selected = boyIds
             .map((id) => data.addresses.find((a) => a.id === id))
             .filter((a): a is SavedAddress => Boolean(a));
-          if (!selected.length) return;
+          if (!selected.length) {
+            if (!cancelled) setLiveKm(0);
+            return;
+          }
           const parsedStart = parsePlaceLine(start.address);
           const cached =
             data.coordCache[normalizeAddress(parsedStart.address)];
@@ -315,6 +342,7 @@ export function RouteEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- preview ao mudar seleção
   }, [
     selectedIds,
+    stopViaUber,
     returnToStart,
     startMode,
     startAddress,
@@ -365,11 +393,22 @@ export function RouteEditor({
           delete x[id];
           return x;
         });
+        setStopViaUber((u) => {
+          const x = { ...u };
+          delete x[id];
+          return x;
+        });
+        setStopUberAmount((u) => {
+          const x = { ...u };
+          delete x[id];
+          return x;
+        });
         setExpandedIds((e) => e.filter((x) => x !== id));
         return prev.filter((x) => x !== id);
       }
       setStopKinds((k) => ({ ...k, [id]: k[id] || { ...DEFAULT_FLAGS } }));
       setStopBoxes((b) => ({ ...b, [id]: b[id] ?? 0 }));
+      setStopViaUber((u) => ({ ...u, [id]: u[id] ?? false }));
       setShowAddPicker(false);
       return [...prev, id];
     });
@@ -391,6 +430,7 @@ export function RouteEditor({
     if (!addr) return;
     const kinds = flagsToStopKinds(stopKinds[addressId] || DEFAULT_FLAGS);
     const n = notesFor(addressId);
+    const viaUber = Boolean(stopViaUber[addressId]);
     const stop: Stop = {
       id: createId(),
       addressId,
@@ -407,6 +447,10 @@ export function RouteEditor({
       hours: addr.hours,
       lat: addr.lat,
       lng: addr.lng,
+      viaUber: viaUber || undefined,
+      uberAmount: viaUber
+        ? normalizeUberAmount(stopUberAmount[addressId])
+        : undefined,
     };
 
     const target = getRoute(data, targetDate);
@@ -469,70 +513,15 @@ export function RouteEditor({
     });
   }
 
-  function commitUberTrips(next: UberTrip[]) {
-    const cleaned = normalizeUberTrips(next);
-    setUberTrips(cleaned);
+  function setStopCarrier(id: string, viaUber: boolean) {
     if (locked) return;
-    const current = getRoute(data, date);
-    const hasRoute =
-      Boolean(current.startAddress.trim()) ||
-      current.stops.length > 0 ||
-      cleaned.length > 0;
-    if (!hasRoute && !cleaned.length) return;
-    const nextRoute: DayRoute = {
-      ...current,
-      date,
-      uberTrips: cleaned,
-    };
-    onChange({
-      ...data,
-      routesByDate: { ...data.routesByDate, [date]: nextRoute },
-    });
-  }
-
-  function addUberTrip() {
-    if (locked) {
-      setStatus({
-        kind: "err",
-        text: "Rota concluída — reabra a conclusão para adicionar Uber.",
-      });
-      return;
+    setStopViaUber((prev) => ({ ...prev, [id]: viaUber }));
+    if (viaUber) {
+      setStopUberAmount((prev) => ({
+        ...prev,
+        [id]: normalizeUberAmount(prev[id]),
+      }));
     }
-    commitUberTrips([
-      ...uberTrips,
-      { id: createId(), amount: 0, kinds: ["entrega"] },
-    ]);
-  }
-
-  function updateUberTrip(id: string, patch: Partial<UberTrip>) {
-    if (locked) return;
-    commitUberTrips(
-      uberTrips.map((t) => {
-        if (t.id !== id) return t;
-        const next = { ...t, ...patch };
-        if (patch.kinds) {
-          next.kinds = flagsToStopKinds(
-            stopKindsToFlags(resolveStopKinds({ kinds: patch.kinds })),
-          );
-        }
-        return next;
-      }),
-    );
-  }
-
-  function toggleUberKind(id: string, flag: StopKind) {
-    if (locked) return;
-    const trip = uberTrips.find((t) => t.id === id);
-    if (!trip) return;
-    const flags = stopKindsToFlags(resolveStopKinds(trip));
-    const nextFlags = { ...flags, [flag]: !flags[flag] };
-    if (!nextFlags.entrega && !nextFlags.retirada) nextFlags[flag] = true;
-    updateUberTrip(id, { kinds: flagsToStopKinds(nextFlags) });
-  }
-
-  function removeUberTrip(id: string) {
-    if (locked) return;
-    commitUberTrips(uberTrips.filter((t) => t.id !== id));
   }
 
   async function clearRoute() {
@@ -597,13 +586,6 @@ export function RouteEditor({
       setStatus({ kind: "err", text: "Selecione ao menos um endereço." });
       return;
     }
-    if (!motoboyId) {
-      setStatus({
-        kind: "err",
-        text: "Selecione um motoboy antes de salvar a rota.",
-      });
-      return;
-    }
 
     const selected = selectedIds
       .map((id) => data.addresses.find((a) => a.id === id))
@@ -614,119 +596,159 @@ export function RouteEditor({
       return;
     }
 
+    const boyAddrs = selected.filter((a) => !stopViaUber[a.id]);
+    const uberAddrs = selected.filter((a) => stopViaUber[a.id]);
+
+    if (boyAddrs.length && !motoboyId) {
+      setStatus({
+        kind: "err",
+        text: "Selecione um motoboy para as paradas da rota.",
+      });
+      return;
+    }
+
     setStatus({
       kind: "busy",
-      text: "Calculando melhor ordem e km…",
+      text: boyAddrs.length
+        ? "Calculando melhor ordem e km…"
+        : "Salvando endereços de Uber…",
     });
 
     try {
       const parsedStart = parsePlaceLine(start.address);
       const cached = data.coordCache[normalizeAddress(parsedStart.address)];
-
-      const result = await optimizeRouteApi({
-        startAddress: parsedStart.address.trim(),
-        startLat: start.lat ?? parsedStart.lat ?? cached?.lat ?? null,
-        startLng: start.lng ?? parsedStart.lng ?? cached?.lng ?? null,
-        returnToStart,
-        stops: selected.map((a) => {
-          const kinds = flagsToStopKinds(
-            stopKinds[a.id] || { ...DEFAULT_FLAGS },
-          );
-          return {
-            id: createId(),
-            addressId: a.id,
-            address: a.address,
-            label: cleanNickname(a.label, a.address),
-            kinds,
-            kind: kinds.length === 1 ? kinds[0] : undefined,
-            ...notesFor(a.id),
-            boxes: normalizeBoxes(stopBoxes[a.id]),
-            complement: a.complement?.trim() || undefined,
-            whatsapp: a.whatsapp?.trim() || undefined,
-            hours: a.hours,
-            lat: a.lat,
-            lng: a.lng,
-          };
-        }),
-      });
-
       let addresses = [...data.addresses];
       const cache = { ...data.coordCache };
-      cache[normalizeAddress(parsedStart.address)] = result.start;
 
-      const stops = result.stops.map((s) => {
-        const matched =
-          selected.find(
-            (a) => normalizeAddress(a.address) === normalizeAddress(s.address),
-          ) ||
-          addresses.find(
-            (a) => normalizeAddress(a.address) === normalizeAddress(s.address),
-          );
+      let boyStops: Stop[] = [];
+      let totalKm = 0;
+      let startLat = start.lat ?? parsedStart.lat ?? cached?.lat ?? null;
+      let startLng = start.lng ?? parsedStart.lng ?? cached?.lng ?? null;
+      let provider = "manual";
 
-        const nickname = cleanNickname(matched?.label || s.label, s.address);
+      function buildStopFromAddr(
+        a: SavedAddress,
+        viaUber: boolean,
+        coords?: { lat: number | null; lng: number | null },
+        id?: string,
+      ): Stop {
+        const kinds = flagsToStopKinds(
+          stopKinds[a.id] || { ...DEFAULT_FLAGS },
+        );
+        const lat = coords?.lat ?? a.lat;
+        const lng = coords?.lng ?? a.lng;
         addresses = upsertSavedAddress(addresses, {
-          id: matched?.id || s.addressId || undefined,
-          label: nickname,
-          address: s.address,
-          lat: s.lat,
-          lng: s.lng,
+          id: a.id,
+          label: cleanNickname(a.label, a.address),
+          address: a.address,
+          lat,
+          lng,
         });
-        const savedAddr = addresses.find(
-          (a) => normalizeAddress(a.address) === normalizeAddress(s.address),
-        )!;
-        cache[normalizeAddress(s.address)] = { lat: s.lat!, lng: s.lng! };
-
-        const kinds = resolveStopKinds({
-          kinds: matched
-            ? flagsToStopKinds(stopKinds[matched.id] || DEFAULT_FLAGS)
-            : s.kinds,
-          kind: s.kind,
-        });
-
+        if (lat != null && lng != null) {
+          cache[normalizeAddress(a.address)] = { lat, lng };
+        }
         return {
-          id: s.id,
-          addressId: savedAddr.id,
-          address: s.address,
-          label: savedAddr.label,
+          id: id || createId(),
+          addressId: a.id,
+          address: a.address,
+          label: cleanNickname(a.label, a.address),
           kinds,
           kind: kinds.length === 1 ? kinds[0] : undefined,
-          notesEntrega:
-            (matched && notesFor(matched.id).notesEntrega) ||
-            s.notesEntrega ||
-            undefined,
-          notesRetirada:
-            (matched && notesFor(matched.id).notesRetirada) ||
-            s.notesRetirada ||
-            undefined,
-          notes:
-            (matched && notesFor(matched.id).notes) || s.notes || undefined,
-          boxes: normalizeBoxes(
-            (matched && stopBoxes[matched.id]) ?? s.boxes,
-          ),
-          complement:
-            matched?.complement?.trim() ||
-            savedAddr.complement?.trim() ||
-            s.complement ||
-            undefined,
-          whatsapp:
-            matched?.whatsapp?.trim() ||
-            savedAddr.whatsapp?.trim() ||
-            s.whatsapp ||
-            undefined,
-          hours: matched?.hours || savedAddr.hours || s.hours,
-          lat: s.lat,
-          lng: s.lng,
+          ...notesFor(a.id),
+          boxes: normalizeBoxes(stopBoxes[a.id]),
+          complement: a.complement?.trim() || undefined,
+          whatsapp: a.whatsapp?.trim() || undefined,
+          hours: a.hours,
+          lat,
+          lng,
+          viaUber: viaUber || undefined,
+          uberAmount: viaUber
+            ? normalizeUberAmount(stopUberAmount[a.id])
+            : undefined,
         };
-      });
+      }
+
+      if (boyAddrs.length) {
+        const result = await optimizeRouteApi({
+          startAddress: parsedStart.address.trim(),
+          startLat,
+          startLng,
+          returnToStart,
+          stops: boyAddrs.map((a) => {
+            const kinds = flagsToStopKinds(
+              stopKinds[a.id] || { ...DEFAULT_FLAGS },
+            );
+            return {
+              id: createId(),
+              addressId: a.id,
+              address: a.address,
+              label: cleanNickname(a.label, a.address),
+              kinds,
+              kind: kinds.length === 1 ? kinds[0] : undefined,
+              ...notesFor(a.id),
+              boxes: normalizeBoxes(stopBoxes[a.id]),
+              complement: a.complement?.trim() || undefined,
+              whatsapp: a.whatsapp?.trim() || undefined,
+              hours: a.hours,
+              lat: a.lat,
+              lng: a.lng,
+            };
+          }),
+        });
+        cache[normalizeAddress(parsedStart.address)] = result.start;
+        startLat = result.start.lat;
+        startLng = result.start.lng;
+        totalKm = result.totalKm;
+        provider = result.provider;
+        boyStops = result.stops.map((s) => {
+          const matched =
+            boyAddrs.find(
+              (a) =>
+                normalizeAddress(a.address) === normalizeAddress(s.address),
+            ) ||
+            addresses.find(
+              (a) =>
+                normalizeAddress(a.address) === normalizeAddress(s.address),
+            );
+          if (!matched) {
+            return {
+              id: s.id,
+              addressId: s.addressId,
+              address: s.address,
+              label: s.label,
+              kinds: resolveStopKinds(s),
+              kind: resolveStopKinds(s).length === 1 ? resolveStopKinds(s)[0] : undefined,
+              ...resolveStopNotes(s),
+              boxes: normalizeBoxes(s.boxes),
+              lat: s.lat,
+              lng: s.lng,
+            } as Stop;
+          }
+          return buildStopFromAddr(
+            matched,
+            false,
+            { lat: s.lat, lng: s.lng },
+            s.id,
+          );
+        });
+      } else if (startLat != null && startLng != null) {
+        cache[normalizeAddress(parsedStart.address)] = {
+          lat: startLat,
+          lng: startLng,
+        };
+      }
+
+      const uberStops = uberAddrs.map((a) => buildStopFromAddr(a, true));
+      const stops = [...boyStops, ...uberStops];
 
       const next: DayRoute = {
         date,
         startAddress: parsedStart.address.trim(),
-        startLat: result.start.lat,
-        startLng: result.start.lng,
-        motoboyId: motoboyId || null,
+        startLat,
+        startLng,
+        motoboyId: boyAddrs.length ? motoboyId || null : motoboyId || null,
         stops,
-        totalKm: result.totalKm,
+        totalKm,
         returnToStart,
         optimizedAt: new Date().toISOString(),
         completionStatus: saved.completionStatus || "open",
@@ -736,7 +758,7 @@ export function RouteEditor({
         adminReport: saved.adminReport || "",
         adminVerifiedAt: saved.adminVerifiedAt || null,
         adminVerifiedBy: saved.adminVerifiedBy || "",
-        uberTrips: normalizeUberTrips(uberTrips),
+        uberTrips: [],
       };
 
       const price = resolveMotoboyPricePerKm(
@@ -745,7 +767,7 @@ export function RouteEditor({
       );
       const finance = upsertAutoRouteFinance(data.finance, {
         date,
-        motoboyId: next.motoboyId,
+        motoboyId: boyAddrs.length ? next.motoboyId : null,
         totalKm: next.totalKm,
         pricePerKm: price,
       });
@@ -758,15 +780,20 @@ export function RouteEditor({
         routesByDate: { ...data.routesByDate, [date]: next },
       });
 
-      const fare = result.totalKm * price;
-      setLiveKm(Number(result.totalKm) || 0);
-      const financeNote =
-        next.motoboyId && fare > 0
-          ? ` · ${formatMoneyBRL(fare)} na conta do motoboy (${formatMoneyBRL(price)}/km)`
-          : "";
+      const fare = totalKm * price;
+      setLiveKm(Number(totalKm) || 0);
+      const uberSum = totalUberFromRoute(next);
+      const parts = [
+        boyAddrs.length
+          ? `${formatKm(totalKm)} · ~${formatMoneyBRL(fare)} (${provider})`
+          : "sem paradas do boy",
+        uberAddrs.length
+          ? `${uberAddrs.length} Uber · ${formatMoneyBRL(uberSum)}`
+          : "",
+      ].filter(Boolean);
       setStatus({
         kind: "ok",
-        text: `Rota atualizada · ${formatKm(result.totalKm)} · ~${formatMoneyBRL(fare)} (${result.provider})${financeNote}`,
+        text: `Rota atualizada · ${parts.join(" · ")}`,
       });
     } catch (err) {
       setStatus({
@@ -778,9 +805,7 @@ export function RouteEditor({
   }
 
   const hasSavedRoute =
-    Boolean(saved.startAddress.trim()) ||
-    saved.stops.length > 0 ||
-    (saved.uberTrips || []).length > 0;
+    Boolean(saved.startAddress.trim()) || saved.stops.length > 0;
   const exportRate = resolveMotoboyPricePerKm(
     data.motoboys.find((m) => m.id === saved.motoboyId),
     data.pricePerKm || DEFAULT_PRICE_PER_KM,
@@ -790,11 +815,12 @@ export function RouteEditor({
     saved.startLng,
     saved.startAddress,
   );
-  const stopPoints = saved.stops.map((s) =>
+  const boySavedStops = boyStopsOnly(saved.stops);
+  const stopPoints = boySavedStops.map((s) =>
     pointFromCoords(s.lat, s.lng, s.address),
   );
   const googleUrl =
-    saved.startAddress.trim() && saved.stops.length > 0
+    saved.startAddress.trim() && boySavedStops.length > 0
       ? googleMapsDirectionsUrl(startPoint, stopPoints, {
           returnToStart: saved.returnToStart,
         })
@@ -1013,99 +1039,21 @@ export function RouteEditor({
           </div>
         </div>
 
-        <div className="uber-panel">
-          <div className="route-stops-head">
-            <div>
-              <h3 className="route-stops-title">Uber ({uberTrips.length})</h3>
-              <p className="hint" style={{ margin: 0 }}>
-                Corridas avulsas do dia — informe o valor e se foi entrega ou
-                retirada.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn primary"
-              disabled={locked}
-              onClick={addUberTrip}
-            >
-              Adicionar Uber
-            </button>
-          </div>
-          {uberTrips.length ? (
-            <div className="uber-list">
-              {uberTrips.map((trip, index) => {
-                const flags = stopKindsToFlags(resolveStopKinds(trip));
-                return (
-                  <div className="uber-row" key={trip.id}>
-                    <div className="uber-row-main">
-                      <strong className="uber-label">Uber {index + 1}</strong>
-                      <label className="uber-amount-field">
-                        <span>Valor</span>
-                        <input
-                          type="number"
-                          min={0}
-                          step={0.01}
-                          inputMode="decimal"
-                          disabled={locked}
-                          value={Number.isFinite(trip.amount) ? trip.amount : 0}
-                          onChange={(e) => {
-                            const n = Number(e.target.value);
-                            updateUberTrip(trip.id, {
-                              amount: Number.isFinite(n) && n >= 0 ? n : 0,
-                            });
-                          }}
-                        />
-                        <em>{formatMoneyBRL(trip.amount || 0)}</em>
-                      </label>
-                      <div className="kind-toggles">
-                        <button
-                          type="button"
-                          className={`kind-pill${flags.entrega ? " on" : ""}`}
-                          disabled={locked}
-                          onClick={() => toggleUberKind(trip.id, "entrega")}
-                        >
-                          Entrega
-                        </button>
-                        <button
-                          type="button"
-                          className={`kind-pill${flags.retirada ? " on" : ""}`}
-                          disabled={locked}
-                          onClick={() => toggleUberKind(trip.id, "retirada")}
-                        >
-                          Retirada
-                        </button>
-                      </div>
-                      <span className="uber-kind-summary">
-                        {stopKindsLabel(trip.kinds)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn danger ghost"
-                      disabled={locked}
-                      onClick={() => removeUberTrip(trip.id)}
-                    >
-                      Remover
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="hint" style={{ marginTop: "0.55rem" }}>
-              Nenhum Uber neste dia.
-            </p>
-          )}
-        </div>
-
         <div className="route-stops-head">
           <div>
             <h3 className="route-stops-title">
-              Paradas da rota ({selectedIds.length})
+              Paradas ({selectedIds.length}
+              {uberSelectedCount
+                ? ` · ${uberSelectedCount} Uber`
+                : ""}
+              {boySelectedCount
+                ? ` · ${boySelectedCount} rota`
+                : ""}
+              )
             </h3>
             <p className="hint" style={{ margin: 0 }}>
-              Só entram na rota os endereços que você adicionar. Detalhes e
-              observações ficam em cada parada.
+              Em cada endereço escolha <strong>Rota</strong> (motoboy) ou{" "}
+              <strong>Uber</strong>. Uber não entra no PDF nem no Maps do boy.
             </p>
           </div>
           <button
@@ -1202,20 +1150,24 @@ export function RouteEditor({
               .map((a) => {
               const expanded = expandedIds.includes(a.id);
               const flags = stopKinds[a.id] || DEFAULT_FLAGS;
+              const viaUber = Boolean(stopViaUber[a.id]);
               const nick = cleanNickname(a.label, a.address);
               const n = notesFor(a.id);
               const hasExtras =
                 Boolean(n.notesEntrega || n.notesRetirada) ||
                 normalizeBoxes(stopBoxes[a.id]) > 0 ||
                 flags.retirada ||
-                !flags.entrega;
+                !flags.entrega ||
+                viaUber;
               const monthKeys = dateKeysInMonth(calYear, calMonth).filter(
                 (k) => k !== date,
               );
               return (
                 <div
                   key={a.id}
-                  className={`route-stop-card${expanded ? " expanded" : ""}`}
+                  className={`route-stop-card${expanded ? " expanded" : ""}${
+                    viaUber ? " via-uber" : ""
+                  }`}
                 >
                   <div className="route-stop-card-main">
                     <div>
@@ -1223,9 +1175,15 @@ export function RouteEditor({
                       {!expanded && hasExtras ? (
                         <small className="addr-extra-hint">
                           {[
+                            viaUber ? "Uber" : "Rota",
                             flags.entrega ? "Entrega" : null,
                             flags.retirada ? "Retirada" : null,
-                            normalizeBoxes(stopBoxes[a.id]) > 0
+                            viaUber
+                              ? formatMoneyBRL(
+                                  normalizeUberAmount(stopUberAmount[a.id]),
+                                )
+                              : null,
+                            !viaUber && normalizeBoxes(stopBoxes[a.id]) > 0
                               ? `${normalizeBoxes(stopBoxes[a.id])} cx`
                               : null,
                           ]
@@ -1252,6 +1210,54 @@ export function RouteEditor({
                         Remover
                       </button>
                     </div>
+                  </div>
+                  <div className="stop-carrier-row">
+                    <div
+                      className="kind-toggles"
+                      role="group"
+                      aria-label="Quem leva"
+                    >
+                      <button
+                        type="button"
+                        className={`kind-pill${!viaUber ? " on" : ""}`}
+                        disabled={locked}
+                        onClick={() => setStopCarrier(a.id, false)}
+                      >
+                        Rota (boy)
+                      </button>
+                      <button
+                        type="button"
+                        className={`kind-pill${viaUber ? " on" : ""}`}
+                        disabled={locked}
+                        onClick={() => setStopCarrier(a.id, true)}
+                      >
+                        Uber
+                      </button>
+                    </div>
+                    {viaUber ? (
+                      <label className="uber-amount-field">
+                        <span>Valor</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.01}
+                          inputMode="decimal"
+                          disabled={locked}
+                          value={normalizeUberAmount(stopUberAmount[a.id])}
+                          onChange={(e) =>
+                            setStopUberAmount((prev) => ({
+                              ...prev,
+                              [a.id]: normalizeUberAmount(e.target.value),
+                            }))
+                          }
+                        />
+                        <em>
+                          {formatMoneyBRL(
+                            normalizeUberAmount(stopUberAmount[a.id]),
+                          )}
+                        </em>
+                      </label>
+                    ) : null}
                   </div>
                   {expanded ? (
                     <div className="stop-extra">
@@ -1373,7 +1379,11 @@ export function RouteEditor({
             type="button"
             className="btn primary"
             onClick={() => void optimizeAndSave()}
-            disabled={status.kind === "busy" || !motoboyId || !selectedIds.length}
+            disabled={
+              status.kind === "busy" ||
+              !selectedIds.length ||
+              (boySelectedCount > 0 && !motoboyId)
+            }
           >
             Salvar alterações
           </button>
