@@ -204,6 +204,18 @@ export function RouteEditor({
   );
   const liveFare = Math.round(liveKm * liveRate * 100) / 100;
   const uberTotal = totalUberAmount(uberTrips);
+  const savedFare =
+    Math.round(
+      (saved.totalKm || 0) *
+        resolveMotoboyPricePerKm(
+          data.motoboys.find((m) => m.id === (motoboyId || saved.motoboyId)),
+          data.pricePerKm || DEFAULT_PRICE_PER_KM,
+        ) *
+        100,
+    ) / 100;
+  const shownRouteFare = liveKm > 0 ? liveFare : savedFare;
+  const dayTotalFare =
+    Math.round((shownRouteFare + uberTotal) * 100) / 100;
 
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -972,9 +984,20 @@ export function RouteEditor({
         </label>
 
         <div className="live-fare-bar" role="status">
-          <div>
-            <label>Valor estimado da rota</label>
-            <strong>{formatMoneyBRL(liveFare)}</strong>
+          <div className="live-fare-money">
+            <div className="live-fare-pair">
+              <div>
+                <label>Valor estimado da rota</label>
+                <strong>{formatMoneyBRL(shownRouteFare)}</strong>
+              </div>
+              <div>
+                <label>Uber</label>
+                <strong>{formatMoneyBRL(uberTotal)}</strong>
+              </div>
+            </div>
+            <p className="live-fare-total">
+              Total do dia <strong>{formatMoneyBRL(dayTotalFare)}</strong>
+            </p>
           </div>
           <div>
             <label>Km</label>
@@ -987,10 +1010,6 @@ export function RouteEditor({
           <div>
             <label>Caixas a entregar</label>
             <strong>{draftBoxesTotal}</strong>
-          </div>
-          <div>
-            <label>Uber</label>
-            <strong>{formatMoneyBRL(uberTotal)}</strong>
           </div>
         </div>
 
@@ -1371,20 +1390,11 @@ export function RouteEditor({
         <p className="hint">
           Distância: <strong>{formatKm(liveKm || saved.totalKm)}</strong>
           {" · "}
-          Valor:{" "}
-          <strong>
-            {formatMoneyBRL(
-              liveKm > 0
-                ? liveFare
-                : saved.totalKm *
-                    resolveMotoboyPricePerKm(
-                      data.motoboys.find(
-                        (m) => m.id === (motoboyId || saved.motoboyId),
-                      ),
-                      data.pricePerKm || DEFAULT_PRICE_PER_KM,
-                    ),
-            )}
-          </strong>
+          Rota: <strong>{formatMoneyBRL(shownRouteFare)}</strong>
+          {" · "}
+          Uber: <strong>{formatMoneyBRL(uberTotal)}</strong>
+          {" · "}
+          Total: <strong>{formatMoneyBRL(dayTotalFare)}</strong>
           {" · "}
           Caixas a entregar:{" "}
           <strong className="boxes-total-inline">{draftBoxesTotal}</strong>
@@ -1395,17 +1405,6 @@ export function RouteEditor({
               <strong className="boxes-total-inline">
                 {totalBoxes(saved.stops)}
               </strong>
-            </>
-          ) : null}
-          {uberTrips.length ? (
-            <>
-              {" · "}
-              Uber: <strong>{formatMoneyBRL(uberTotal)}</strong>
-              {" ("}
-              {uberTrips
-                .map((t) => stopKindsLabel(t.kinds))
-                .join(", ")}
-              {")"}
             </>
           ) : null}
         </p>

@@ -333,20 +333,26 @@ export function RouteView({
             {route.returnToStart ? " + retorno" : ""}
           </strong>
         </div>
-        <div className="meta-card">
-          <label>Valor estimado</label>
-          <strong>{formatMoneyBRL(estimatedFare)}</strong>
-        </div>
-        {hasUber ? (
-          <div className="meta-card">
-            <label>Uber</label>
-            <strong>{formatMoneyBRL(uberTotal)}</strong>
-            <span className="hint">
-              {uberTrips.length} corrida
-              {uberTrips.length === 1 ? "" : "s"}
-            </span>
+        <div className="meta-card live-fare-money">
+          <div className="live-fare-pair">
+            <div>
+              <label>Valor estimado</label>
+              <strong>{formatMoneyBRL(estimatedFare)}</strong>
+            </div>
+            <div>
+              <label>Uber</label>
+              <strong>{formatMoneyBRL(uberTotal)}</strong>
+            </div>
           </div>
-        ) : null}
+          <p className="live-fare-total">
+            Total do dia{" "}
+            <strong>
+              {formatMoneyBRL(
+                Math.round((estimatedFare + uberTotal) * 100) / 100,
+              )}
+            </strong>
+          </p>
+        </div>
       </div>
 
       {hasStops ? (

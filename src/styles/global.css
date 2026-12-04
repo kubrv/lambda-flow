@@ -1042,7 +1042,7 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 
 .live-fare-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(12rem, 1.6fr) repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
   margin: 0.15rem 0 0.35rem;
 }
@@ -1067,6 +1067,33 @@ html[data-theme="dark"] .retiradas-draft-field > span {
 .live-fare-bar strong {
   font-size: 1.05rem;
   color: var(--text);
+}
+
+.live-fare-money {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.live-fare-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem 1rem;
+  align-items: start;
+}
+
+.live-fare-total {
+  margin: 0;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(127, 180, 194, 0.35);
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.live-fare-total strong {
+  font-size: 0.95rem;
+  margin-left: 0.25rem;
 }
 
 .address-check-row.selected {
@@ -2124,7 +2151,11 @@ html[data-theme="dark"] .btn-whatsapp-alt:hover {
   }
 
   .live-fare-bar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .live-fare-bar > .live-fare-money {
+    grid-column: 1 / -1;
   }
 }
 
