@@ -16,6 +16,7 @@ import {
   isPresetStart,
   resolveMotoboyPricePerKm,
   resolvePresetStart,
+  stopKindsLabel,
 } from "../../lib/labels";
 import {
   googleMapsDirectionsUrl,
@@ -32,6 +33,7 @@ import type {
   Stop,
   StopKind,
   StopKindFlags,
+  UberTrip,
 } from "../../lib/types";
 import {
   DEFAULT_PRICE_PER_KM,
@@ -40,10 +42,12 @@ import {
   flagsToStopKinds,
   getRoute,
   normalizeBoxes,
+  normalizeUberTrips,
   resolveStopKinds,
   resolveStopNotes,
   stopKindsToFlags,
   totalBoxes,
+  totalUberAmount,
 } from "../../lib/types";
 import { GoogleMapsIcon } from "../NavBrandIcons";
 import { RouteCompletionPanel } from "../RouteCompletionPanel";
@@ -139,6 +143,7 @@ export function RouteEditor({
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const [routeText, setRouteText] = useState("");
   const [textCopied, setTextCopied] = useState(false);
+  const [uberTrips, setUberTrips] = useState<UberTrip[]>([]);
 
   // Recarrega ao trocar a data ou após limpar (formEpoch).
   useEffect(() => {
@@ -170,6 +175,7 @@ export function RouteEditor({
     setStopNotesEntrega(h.stopNotesEntrega);
     setStopNotesRetirada(h.stopNotesRetirada);
     setStopBoxes(h.stopBoxes);
+    setUberTrips(normalizeUberTrips(route.uberTrips));
     setLiveKm(Number(route.totalKm) || 0);
     setExpandedIds([]);
     setFilter("");
@@ -197,6 +203,7 @@ export function RouteEditor({
     data.pricePerKm || DEFAULT_PRICE_PER_KM,
   );
   const liveFare = Math.round(liveKm * liveRate * 100) / 100;
+  const uberTotal = totalUberAmount(uberTrips);
 
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -450,6 +457,72 @@ export function RouteEditor({
     });
   }
 
+  function commitUberTrips(next: UberTrip[]) {
+    const cleaned = normalizeUberTrips(next);
+    setUberTrips(cleaned);
+    if (locked) return;
+    const current = getRoute(data, date);
+    const hasRoute =
+      Boolean(current.startAddress.trim()) ||
+      current.stops.length > 0 ||
+      cleaned.length > 0;
+    if (!hasRoute && !cleaned.length) return;
+    const nextRoute: DayRoute = {
+      ...current,
+      date,
+      uberTrips: cleaned,
+    };
+    onChange({
+      ...data,
+      routesByDate: { ...data.routesByDate, [date]: nextRoute },
+    });
+  }
+
+  function addUberTrip() {
+    if (locked) {
+      setStatus({
+        kind: "err",
+        text: "Rota concluída — reabra a conclusão para adicionar Uber.",
+      });
+      return;
+    }
+    commitUberTrips([
+      ...uberTrips,
+      { id: createId(), amount: 0, kinds: ["entrega"] },
+    ]);
+  }
+
+  function updateUberTrip(id: string, patch: Partial<UberTrip>) {
+    if (locked) return;
+    commitUberTrips(
+      uberTrips.map((t) => {
+        if (t.id !== id) return t;
+        const next = { ...t, ...patch };
+        if (patch.kinds) {
+          next.kinds = flagsToStopKinds(
+            stopKindsToFlags(resolveStopKinds({ kinds: patch.kinds })),
+          );
+        }
+        return next;
+      }),
+    );
+  }
+
+  function toggleUberKind(id: string, flag: StopKind) {
+    if (locked) return;
+    const trip = uberTrips.find((t) => t.id === id);
+    if (!trip) return;
+    const flags = stopKindsToFlags(resolveStopKinds(trip));
+    const nextFlags = { ...flags, [flag]: !flags[flag] };
+    if (!nextFlags.entrega && !nextFlags.retirada) nextFlags[flag] = true;
+    updateUberTrip(id, { kinds: flagsToStopKinds(nextFlags) });
+  }
+
+  function removeUberTrip(id: string) {
+    if (locked) return;
+    commitUberTrips(uberTrips.filter((t) => t.id !== id));
+  }
+
   async function clearRoute() {
     if (locked) {
       setStatus({
@@ -651,6 +724,7 @@ export function RouteEditor({
         adminReport: saved.adminReport || "",
         adminVerifiedAt: saved.adminVerifiedAt || null,
         adminVerifiedBy: saved.adminVerifiedBy || "",
+        uberTrips: normalizeUberTrips(uberTrips),
       };
 
       const price = resolveMotoboyPricePerKm(
@@ -692,7 +766,9 @@ export function RouteEditor({
   }
 
   const hasSavedRoute =
-    Boolean(saved.startAddress.trim()) || saved.stops.length > 0;
+    Boolean(saved.startAddress.trim()) ||
+    saved.stops.length > 0 ||
+    (saved.uberTrips || []).length > 0;
   const exportRate = resolveMotoboyPricePerKm(
     data.motoboys.find((m) => m.id === saved.motoboyId),
     data.pricePerKm || DEFAULT_PRICE_PER_KM,
@@ -912,6 +988,95 @@ export function RouteEditor({
             <label>Caixas a entregar</label>
             <strong>{draftBoxesTotal}</strong>
           </div>
+          <div>
+            <label>Uber</label>
+            <strong>{formatMoneyBRL(uberTotal)}</strong>
+          </div>
+        </div>
+
+        <div className="uber-panel">
+          <div className="route-stops-head">
+            <div>
+              <h3 className="route-stops-title">Uber ({uberTrips.length})</h3>
+              <p className="hint" style={{ margin: 0 }}>
+                Corridas avulsas do dia — informe o valor e se foi entrega ou
+                retirada.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={locked}
+              onClick={addUberTrip}
+            >
+              Adicionar Uber
+            </button>
+          </div>
+          {uberTrips.length ? (
+            <div className="uber-list">
+              {uberTrips.map((trip, index) => {
+                const flags = stopKindsToFlags(resolveStopKinds(trip));
+                return (
+                  <div className="uber-row" key={trip.id}>
+                    <div className="uber-row-main">
+                      <strong className="uber-label">Uber {index + 1}</strong>
+                      <label className="uber-amount-field">
+                        <span>Valor</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step={0.01}
+                          inputMode="decimal"
+                          disabled={locked}
+                          value={Number.isFinite(trip.amount) ? trip.amount : 0}
+                          onChange={(e) => {
+                            const n = Number(e.target.value);
+                            updateUberTrip(trip.id, {
+                              amount: Number.isFinite(n) && n >= 0 ? n : 0,
+                            });
+                          }}
+                        />
+                        <em>{formatMoneyBRL(trip.amount || 0)}</em>
+                      </label>
+                      <div className="kind-toggles">
+                        <button
+                          type="button"
+                          className={`kind-pill${flags.entrega ? " on" : ""}`}
+                          disabled={locked}
+                          onClick={() => toggleUberKind(trip.id, "entrega")}
+                        >
+                          Entrega
+                        </button>
+                        <button
+                          type="button"
+                          className={`kind-pill${flags.retirada ? " on" : ""}`}
+                          disabled={locked}
+                          onClick={() => toggleUberKind(trip.id, "retirada")}
+                        >
+                          Retirada
+                        </button>
+                      </div>
+                      <span className="uber-kind-summary">
+                        {stopKindsLabel(trip.kinds)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn danger ghost"
+                      disabled={locked}
+                      onClick={() => removeUberTrip(trip.id)}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="hint" style={{ marginTop: "0.55rem" }}>
+              Nenhum Uber neste dia.
+            </p>
+          )}
         </div>
 
         <div className="route-stops-head">
@@ -1230,6 +1395,17 @@ export function RouteEditor({
               <strong className="boxes-total-inline">
                 {totalBoxes(saved.stops)}
               </strong>
+            </>
+          ) : null}
+          {uberTrips.length ? (
+            <>
+              {" · "}
+              Uber: <strong>{formatMoneyBRL(uberTotal)}</strong>
+              {" ("}
+              {uberTrips
+                .map((t) => stopKindsLabel(t.kinds))
+                .join(", ")}
+              {")"}
             </>
           ) : null}
         </p>

@@ -66,6 +66,14 @@ export type StopKindFlags = {
   retirada: boolean;
 };
 
+/** Corrida de Uber vinculada ao dia (custo fixo + tipo). */
+export type UberTrip = {
+  id: string;
+  amount: number;
+  kinds: StopKind[];
+  notes?: string;
+};
+
 /** Resultado da visita do boy neste endereço. */
 export type StopVisitOutcome =
   | "ok"
@@ -169,6 +177,8 @@ export type DayRoute = {
   adminReport?: string;
   adminVerifiedAt?: string | null;
   adminVerifiedBy?: string;
+  /** Corridas de Uber do dia (valor fixo + entrega/retirada). */
+  uberTrips?: UberTrip[];
 };
 
 export type FinanceStatus = "open" | "paid";
@@ -234,7 +244,36 @@ export function emptyRoute(date: string): DayRoute {
     adminReport: "",
     adminVerifiedAt: null,
     adminVerifiedBy: "",
+    uberTrips: [],
   };
+}
+
+export function normalizeUberTrips(raw: unknown): UberTrip[] {
+  if (!Array.isArray(raw)) return [];
+  const out: UberTrip[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Partial<UberTrip>;
+    const amount = Number(row.amount);
+    if (!Number.isFinite(amount) || amount < 0) continue;
+    const kinds = resolveStopKinds({
+      kinds: Array.isArray(row.kinds) ? row.kinds : undefined,
+      kind: undefined,
+    });
+    out.push({
+      id: typeof row.id === "string" && row.id ? row.id : createId(),
+      amount: Math.round(amount * 100) / 100,
+      kinds: kinds.length ? kinds : ["entrega"],
+      notes: typeof row.notes === "string" ? row.notes.trim() || undefined : undefined,
+    });
+  }
+  return out;
+}
+
+export function totalUberAmount(trips: UberTrip[] | null | undefined): number {
+  return Math.round(
+    (trips || []).reduce((sum, t) => sum + (Number(t.amount) || 0), 0) * 100,
+  ) / 100;
 }
 
 export function getRoute(data: AppData, date: string): DayRoute {

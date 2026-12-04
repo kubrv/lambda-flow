@@ -9,13 +9,16 @@ import {
   wazeNavigateUrl,
 } from "./mapsLinks";
 import { esc, printHtmlDocument } from "./printHtml";
+import { stopKindsLabel } from "./labels";
 import type { DayRoute, Motoboy } from "./types";
 import {
   DEFAULT_PRICE_PER_KM,
   normalizeBoxes,
+  normalizeUberTrips,
   resolveStopKinds,
   resolveStopNotes,
   totalBoxes,
+  totalUberAmount,
 } from "./types";
 
 /** Logo embutido (badge) para o PDF — não depende de rede. */
@@ -93,6 +96,14 @@ export function buildDayRouteText(input: {
       `Total de caixas: ${boxesSum} ${boxesSum === 1 ? "caixa" : "caixas"}`,
     );
   }
+  const uberTrips = normalizeUberTrips(input.route.uberTrips);
+  if (uberTrips.length) {
+    lines.push(
+      `Uber: ${formatMoneyBRL(totalUberAmount(uberTrips))} (${uberTrips.length} corrida${
+        uberTrips.length === 1 ? "" : "s"
+      })`,
+    );
+  }
   lines.push(
     `Status: ${
       completion === "verified"
@@ -166,6 +177,16 @@ export function buildDayRouteText(input: {
     lines.push("");
   }
 
+  if (uberTrips.length) {
+    lines.push("— Uber —");
+    uberTrips.forEach((trip, index) => {
+      lines.push(
+        `${index + 1}. ${formatMoneyBRL(trip.amount)} · ${stopKindsLabel(trip.kinds)}`,
+      );
+    });
+    lines.push("");
+  }
+
   if (input.route.motoboyReport?.trim()) {
     lines.push("— Relatório do motoboy —");
     lines.push(input.route.motoboyReport.trim());
@@ -198,6 +219,8 @@ export function printDayRoutePdf(input: {
       : DEFAULT_PRICE_PER_KM;
   const fare = input.route.totalKm * rate;
   const boxesSum = totalBoxes(input.route.stops);
+  const uberTripsPdf = normalizeUberTrips(input.route.uberTrips);
+  const uberTotalPdf = totalUberAmount(uberTripsPdf);
   const generatedAt = new Date().toLocaleString("pt-BR");
 
   const startPoint = pointFromCoords(
@@ -369,10 +392,30 @@ export function printDayRoutePdf(input: {
     <div><strong>Valor estimado</strong>${esc(formatMoneyBRL(fare))} (${esc(
       formatMoneyBRL(rate),
     )}/km)</div>
+    ${
+      uberTripsPdf.length
+        ? `<div><strong>Uber</strong>${esc(formatMoneyBRL(uberTotalPdf))} · ${
+            uberTripsPdf.length
+          } corrida${uberTripsPdf.length === 1 ? "" : "s"}</div>`
+        : ""
+    }
     <div style="grid-column:1/-1"><strong>Partida</strong>${esc(
       input.route.startAddress || "—",
     )}</div>
   </div>
+
+  ${
+    uberTripsPdf.length
+      ? `<div class="uber-box"><strong>Uber do dia</strong>${uberTripsPdf
+          .map(
+            (trip, index) =>
+              `<div class="uber-line"><span>Uber ${index + 1}</span><strong>${esc(
+                formatMoneyBRL(trip.amount),
+              )}</strong><em>${esc(stopKindsLabel(trip.kinds))}</em></div>`,
+          )
+          .join("")}</div>`
+      : ""
+  }
 
   <div class="stops-list">
     <article class="stop-card">
@@ -399,6 +442,11 @@ export function printDayRoutePdf(input: {
   <div class="fare">
     <strong>Valor estimado:</strong> ${esc(formatMoneyBRL(fare))}
     (${esc(formatKm(input.route.totalKm))} × ${esc(formatMoneyBRL(rate))}/km)
+    ${
+      uberTripsPdf.length
+        ? ` · <strong>Uber:</strong> ${esc(formatMoneyBRL(uberTotalPdf))}`
+        : ""
+    }
     <span class="disclaimer"> — estimativa; o valor real pode variar.</span>
   </div>`;
 
@@ -477,6 +525,19 @@ export function printDayRoutePdf(input: {
       margin: 0; white-space: pre-wrap; color: #1a2a33; font-size: 8.5pt;
       line-height: 1.25;
     }
+    .uber-box {
+      margin: 0 0 6px; padding: 5px 7px; border-radius: 4px;
+      border: 1px solid #c5dce1; background: #f7fcfd;
+    }
+    .uber-box > strong {
+      display: block; font-size: 7pt; text-transform: uppercase;
+      letter-spacing: 0.03em; color: #0d6e7a; margin-bottom: 3px;
+    }
+    .uber-line {
+      display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline;
+      font-size: 8.5pt; padding: 1px 0;
+    }
+    .uber-line em { font-style: normal; color: #0d6e7a; font-weight: 700; }
     .stops-list { display: flex; flex-direction: column; gap: 0; }
     .stop-card {
       display: flex; gap: 5px; align-items: flex-start;

@@ -6,6 +6,7 @@ import {
   formatMoneyBRL,
   motoboyStopTitle,
   resolveMotoboyPricePerKm,
+  stopKindsLabel,
 } from "../lib/labels";
 import {
   googleMapsDirectionsUrl,
@@ -23,9 +24,11 @@ import type {
 import {
   DEFAULT_PRICE_PER_KM,
   normalizeBoxes,
+  normalizeUberTrips,
   resolveStopKinds,
   resolveStopNotes,
   totalBoxes,
+  totalUberAmount,
 } from "../lib/types";
 import {
   formatWhatsappDisplay,
@@ -115,6 +118,9 @@ export function RouteView({
   );
   const hasStart = route.startAddress.trim().length > 0;
   const hasStops = route.stops.length > 0;
+  const uberTrips = normalizeUberTrips(route.uberTrips);
+  const uberTotal = totalUberAmount(uberTrips);
+  const hasUber = uberTrips.length > 0;
   const estimatedFare = route.totalKm * rate;
   const boxesSum = totalBoxes(route.stops);
   const completion = route.completionStatus || "open";
@@ -331,6 +337,16 @@ export function RouteView({
           <label>Valor estimado</label>
           <strong>{formatMoneyBRL(estimatedFare)}</strong>
         </div>
+        {hasUber ? (
+          <div className="meta-card">
+            <label>Uber</label>
+            <strong>{formatMoneyBRL(uberTotal)}</strong>
+            <span className="hint">
+              {uberTrips.length} corrida
+              {uberTrips.length === 1 ? "" : "s"}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {hasStops ? (
@@ -340,9 +356,41 @@ export function RouteView({
         </div>
       ) : null}
 
-      {!hasStart && !hasStops ? (
+      {hasUber ? (
+        <div className="uber-panel view">
+          <h3 className="route-stops-title">Uber do dia</h3>
+          <div className="uber-list">
+            {uberTrips.map((trip, index) => {
+              const kinds = resolveStopKinds(trip);
+              return (
+                <div className="uber-row" key={trip.id}>
+                  <div className="uber-row-main">
+                    <strong className="uber-label">Uber {index + 1}</strong>
+                    <strong className="uber-value">
+                      {formatMoneyBRL(trip.amount)}
+                    </strong>
+                    <div className="kind-badges">
+                      {kinds.includes("entrega") ? (
+                        <span className="kind-badge entrega">Entrega</span>
+                      ) : null}
+                      {kinds.includes("retirada") ? (
+                        <span className="kind-badge retirada">Retirada</span>
+                      ) : null}
+                    </div>
+                    <span className="uber-kind-summary">
+                      {stopKindsLabel(trip.kinds)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {!hasStart && !hasStops && !hasUber ? (
         <div className="empty">Nenhuma rota montada para este dia ainda.</div>
-      ) : (
+      ) : !hasStart && !hasStops ? null : (
         <>
           <div className="stops" style={{ marginBottom: "0.85rem" }}>
             <div className="stop">

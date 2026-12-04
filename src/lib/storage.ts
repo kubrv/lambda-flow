@@ -6,6 +6,7 @@ import type {
   Motoboy,
   SavedAddress,
   Stop,
+  UberTrip,
   Weekday,
 } from "./types";
 import {
@@ -16,6 +17,7 @@ import {
   resolveStopKinds,
   resolveStopNotes,
   normalizeBoxes,
+  normalizeUberTrips,
 } from "./types";
 import { normalizeAddress } from "./parseAddress";
 import { cleanNickname, isAutoStopLabel } from "./labels";
@@ -163,21 +165,23 @@ function mapStops(stops: Stop[] | null | undefined): Stop[] {
 }
 
 /**
- * Lê o jsonb `stops`: array puro ou envelope legado `{ v:1, stops, retiradasDraft }`
+ * Lê o jsonb `stops`: array puro ou envelope `{ v:1, stops, retiradasDraft, uberTrips }`
  * (rascunho por dia — migrado para AppData.retiradasDraft).
  */
 function unpackStopsColumn(raw: unknown): {
   stops: Stop[];
   legacyRetiradasDraft: string;
+  uberTrips: UberTrip[];
 } {
   if (Array.isArray(raw)) {
-    return { stops: mapStops(raw), legacyRetiradasDraft: "" };
+    return { stops: mapStops(raw), legacyRetiradasDraft: "", uberTrips: [] };
   }
   if (raw && typeof raw === "object") {
     const obj = raw as {
       stops?: Stop[] | null;
       list?: Stop[] | null;
       retiradasDraft?: string | null;
+      uberTrips?: unknown;
     };
     const list = Array.isArray(obj.stops)
       ? obj.stops
@@ -188,10 +192,26 @@ function unpackStopsColumn(raw: unknown): {
       return {
         stops: mapStops(list),
         legacyRetiradasDraft: String(obj.retiradasDraft || "").trim(),
+        uberTrips: normalizeUberTrips(obj.uberTrips),
+      };
+    }
+    // Envelope só com Uber (sem paradas ainda)
+    if (Array.isArray(obj.uberTrips) && obj.uberTrips.length) {
+      return {
+        stops: [],
+        legacyRetiradasDraft: String(obj.retiradasDraft || "").trim(),
+        uberTrips: normalizeUberTrips(obj.uberTrips),
       };
     }
   }
-  return { stops: [], legacyRetiradasDraft: "" };
+  return { stops: [], legacyRetiradasDraft: "", uberTrips: [] };
+}
+
+/** Grava paradas (+ Uber) no jsonb — envelope só quando há Uber. */
+function packStopsColumn(stops: Stop[], uberTrips?: UberTrip[] | null): unknown {
+  const trips = normalizeUberTrips(uberTrips || []);
+  if (!trips.length) return stops;
+  return { v: 1, stops, uberTrips: trips };
 }
 
 function mapDateRoute(row: DateRouteRow): {
@@ -221,6 +241,7 @@ function mapDateRoute(row: DateRouteRow): {
       adminReport: row.admin_report || "",
       adminVerifiedAt: row.admin_verified_at || null,
       adminVerifiedBy: row.admin_verified_by || "",
+      uberTrips: unpacked.uberTrips,
     },
     legacyRetiradasDraft: unpacked.legacyRetiradasDraft,
   };
@@ -855,7 +876,7 @@ export async function saveData(
     start_lat: r.startLat,
     start_lng: r.startLng,
     motoboy_id: r.motoboyId,
-    stops: r.stops,
+    stops: packStopsColumn(r.stops, r.uberTrips),
     total_km: r.totalKm,
     return_to_start: r.returnToStart,
     optimized_at: r.optimizedAt,
@@ -940,7 +961,7 @@ export async function saveData(
       start_lat: r.startLat,
       start_lng: r.startLng,
       motoboy_id: r.motoboyId,
-      stops: r.stops,
+      stops: packStopsColumn(r.stops, r.uberTrips),
       total_km: r.totalKm,
       return_to_start: r.returnToStart,
       optimized_at: r.optimizedAt,

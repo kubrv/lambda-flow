@@ -69,7 +69,9 @@ export function MonthCalendar({
           const route = getRoute(data, key);
           const hasRoute = Boolean(
             data.routesByDate[key] &&
-              (route.stops.length > 0 || route.startAddress.trim()),
+              (route.stops.length > 0 ||
+                route.startAddress.trim() ||
+                (route.uberTrips || []).length > 0),
           );
           const dayNum = Number(key.slice(-2));
           const wd = WEEKDAYS.find((w) => w.id === weekdayFromDateKey(key));

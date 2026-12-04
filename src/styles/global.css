@@ -849,6 +849,84 @@ a {
   color: var(--ink);
 }
 
+.uber-panel {
+  margin: 0.85rem 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(127, 180, 194, 0.28);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.uber-panel.view {
+  margin-top: 0.75rem;
+}
+
+.uber-list {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.uber-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid rgba(127, 180, 194, 0.22);
+}
+
+.uber-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.uber-label {
+  font-size: 0.92rem;
+}
+
+.uber-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.uber-amount-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.uber-amount-field input {
+  width: 6.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid rgba(127, 180, 194, 0.35);
+  background: var(--surface-2);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.uber-amount-field em {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.uber-kind-summary {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 .kind-check {
   display: inline-flex;
   align-items: center;
